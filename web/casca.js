@@ -26,12 +26,10 @@
 
   /* ---------- estado ---------- */
   let gerar = false, preview = false, forcarInicio = false;
+  const temConteudo = () => !!$('boasVindas') && $('boasVindas').hidden;
   const hashRota = /^#(\/|cx=|tema=)/.test(location.hash);
   if (!temConteudo() && !hashRota) forcarInicio = true;  // abrir o endereço leva ao Início
   const secLoc = () => $('secLoc');
-  const emNarracao = () => !!secLoc() && !secLoc().hidden;
-  const tipoAtual = () => ($('tg') && $('tg').classList.contains('on') && !($('ts') && $('ts').classList.contains('on'))) ? 'apostila' : 'apresentacao';
-  const temConteudo = () => !!$('boasVindas') && $('boasVindas').hidden;
   const vista = () => {
     if (forcarInicio || !temConteudo()) return 'inicio';
     if (preview) return 'preview';
