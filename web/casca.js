@@ -30,6 +30,8 @@
   const hashRota = /^#(\/|cx=|tema=)/.test(location.hash);
   if (!temConteudo() && !hashRota) forcarInicio = true;  // abrir o endereço leva ao Início
   const secLoc = () => $('secLoc');
+  const emNarracao = () => !!secLoc() && !secLoc().hidden;
+  const tipoAtual = () => ($('tg') && $('tg').classList.contains('on') && !($('ts') && $('ts').classList.contains('on'))) ? 'apostila' : 'apresentacao';
   const vista = () => {
     if (forcarInicio || !temConteudo()) return 'inicio';
     if (preview) return 'preview';
