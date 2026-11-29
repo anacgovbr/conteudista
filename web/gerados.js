@@ -271,19 +271,27 @@ html.contraste .ger-meta{color:#fff!important}#gerBox .uso{color:#636363;font-si
     pkgId = id; pkg.hidden = false; if (dxRes) dxRes.classList.add('tem-pkg');
     marcarPkg(nome);
     if (window.UXArquivos && UXArquivos.processar) UXArquivos.processar();
+    if (window.Casca && typeof Casca.ir === 'function') Casca.ir('preview');
     return pkgUrls.get(nome) || null;
   }
   function abrirSecaoPrev() { for (let d = prev && prev.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true; }
   // a previa some (Limpar tela, nova geracao): o bloco do pacote some junto
   if (prev && pkg) new MutationObserver(() => { if (prev.hidden) ocultarPkg(); }).observe(prev, { attributes: true, attributeFilter: ['hidden'] });
   // Exibir da geracao atual (em Arquivos gerados): o bloco do historico sai, para nao duplicar
-  res.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-u]')) ocultarPkg(); });
+  res.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-u]');
+    if (b) {
+      ocultarPkg();
+      if (window.Casca && typeof Casca.ir === 'function') Casca.ir('preview');
+    }
+  });
   // Trocar entre apostila e apresentacao do pacote em exibicao
   if (pkg) pkg.addEventListener('click', e => {
     const b = e.target.closest ? e.target.closest('[data-pv]') : null; if (!b) return;
     e.preventDefault();
     const u = pkgUrls.get(b.dataset.pv); if (!u || !prev) return;
     prev.hidden = false; prev.src = u; marcarPkg(b.dataset.pv);
+    if (window.Casca && typeof Casca.ir === 'function') Casca.ir('preview');
     anunciarPkg('Exibindo a ' + tipoDe(b.dataset.pv) + '.');
     rolarPara(pkg);
   });
@@ -300,6 +308,7 @@ html.contraste .ger-meta{color:#fff!important}#gerBox .uso{color:#636363;font-si
           abrirSecaoPrev();
           prev.hidden = false;
           prev.src = u;
+          if (window.Casca && typeof Casca.ir === 'function') Casca.ir('preview');
           if (comBloco) { pkg.focus({ preventScroll: true }); anunciarPkg('Exibindo a ' + tipoDe(nome) + '. Os arquivos do pacote est\u00e3o acima da exibi\u00e7\u00e3o.'); }
           rolarPara(comBloco ? pkg : prev);
         }

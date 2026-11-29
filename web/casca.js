@@ -18,19 +18,21 @@
     seta: '<path d="M6 9l6 6 6-6"/>',
     importar: '<path d="M12 15V4M7 9l5-5 5 5M5 20h14"/>',
     salvar: '<path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/>',
-    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    preview: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/>'
   };
   const clicar = el => { if (el) el.click(); };
   const fecharPainel = () => { const b = $('btnMenuApp'); if (b && b.getAttribute('aria-expanded') === 'true') b.click(); };
 
   /* ---------- estado ---------- */
-  let gerar = false, forcarInicio = false;
+  let gerar = false, preview = false, forcarInicio = false;
   const secLoc = () => $('secLoc');
   const emNarracao = () => !!secLoc() && !secLoc().hidden;
   const tipoAtual = () => ($('tg') && $('tg').classList.contains('on') && !($('ts') && $('ts').classList.contains('on'))) ? 'apostila' : 'apresentacao';
   const temConteudo = () => !!$('boasVindas') && $('boasVindas').hidden;
   const vista = () => {
     if (forcarInicio || !temConteudo()) return 'inicio';
+    if (preview) return 'preview';
     if (gerar) return 'gerar';
     if (emNarracao()) return 'narracao';
     return 'editar';
@@ -41,9 +43,10 @@
     clicar(tipo === 'apostila' ? $('tg') : $('ts'));
   };
   const ir = alvo => {
-    gerar = false; forcarInicio = false;
+    gerar = false; preview = false; forcarInicio = false;
     if (alvo === 'inicio') forcarInicio = true;
     else if (alvo === 'gerar') { gerar = true; if (!temConteudo()) { gerar = false; garantirEditor('apresentacao'); gerar = true; } }
+    else if (alvo === 'preview') preview = true;
     else if (alvo === 'narracao') { garantirEditor('apresentacao'); clicar(document.querySelector('#abasApp [data-aba="locucao"]')); }
     else garantirEditor(alvo === 'apostila' ? 'apostila' : 'apresentacao');
     desenhar();
@@ -52,6 +55,14 @@
 
   /* ---------- topo: seletor + ações ---------- */
   const acoes = document.createElement('div'); acoes.className = 'cd-acoes';
+  const gerarTopo = document.createElement('button');
+  gerarTopo.type = 'button';
+  gerarTopo.id = 'cdGerarTopo';
+  gerarTopo.setAttribute('data-testid', 'gerar-topo');
+  gerarTopo.setAttribute('aria-label', 'Gerar arquivos');
+  gerarTopo.innerHTML = ico(I.gerar) + '<span>Gerar arquivos</span>';
+  gerarTopo.addEventListener('click', () => ir('gerar'));
+  acoes.appendChild(gerarTopo);
   [$('btnAnonimo'), $('btnMenuApp')].forEach(b => { if (b) acoes.appendChild(b); });
   header.insertBefore(acoes, $('menuApp'));
   const sel = document.createElement('button');
@@ -61,7 +72,7 @@
 
   const menu = document.createElement('div');
   menu.className = 'cd-menu'; menu.id = 'cdMenuFerramenta'; menu.hidden = true; menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'Ferramenta');
-  const itens = [['inicio', 'Início', ''], ['apresentacao', 'Apresentação', ''], ['narracao', 'Narração', 'cd-sub'], ['apostila', 'Apostila', '']];
+  const itens = [['inicio', 'Início', ''], ['apresentacao', 'Apresentação', ''], ['narracao', 'Narração', 'cd-sub'], ['apostila', 'Apostila', ''], ['preview', 'Prévia', '']];
   itens.forEach(([id, rot, cls]) => {
     const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitemradio'); b.dataset.alvo = id; b.className = cls; b.textContent = rot;
     b.addEventListener('click', () => { abrirMenu(false); ir(id); });
@@ -97,9 +108,10 @@
   }, 'rail-a11y');
   const nA11y = document.createElement('span'); nA11y.className = 'cd-n'; nA11y.hidden = true; bA11y.appendChild(nA11y);
   const bVers = rb('cdRVersoes', 'Versões do texto', I.vers, () => { if (window.Hist) window.Hist.abrir(); }, 'rail-versoes');
+  const bPreview = rb('cdRPreview', 'Prévia', I.preview, () => ir('preview'), 'rail-preview');
   const esp = document.createElement('span'); esp.className = 'cd-esp';
   const bGerar = rb('cdRGerar', 'Gerar arquivos', I.gerar, () => ir('gerar'), 'rail-gerar');
-  rail.append(bEditar, bNarr, bA11y, bVers, esp, bGerar);
+  rail.append(bEditar, bNarr, bA11y, bVers, bPreview, esp, bGerar);
   document.body.appendChild(rail);
 
   /* ---------- painel ⋮: atalhos e itens reunidos ---------- */
@@ -110,6 +122,12 @@
       const b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-testid', tid); b.innerHTML = ico(s) + '<span>' + r + '</span>';
       b.addEventListener('click', () => { fecharPainel(); fn(); }); tiles.appendChild(b);
     });
+    const previewTile = document.createElement('button');
+    previewTile.type = 'button';
+    previewTile.setAttribute('data-testid', 'menu-preview');
+    previewTile.innerHTML = ico(I.preview) + '<span>Prévia</span>';
+    previewTile.addEventListener('click', () => { fecharPainel(); ir('preview'); });
+    tiles.appendChild(previewTile);
     painel.insertBefore(tiles, painel.firstChild);
     const grupo = t => { const g = document.createElement('div'); g.className = 'cd-grupo'; g.textContent = t; return g; };
     const linha = (rot, s, fn, tid) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-testid', tid); b.innerHTML = ico(s) + '<span>' + rot + '</span>'; b.addEventListener('click', () => { fecharPainel(); fn(); }); return b; };
@@ -130,15 +148,15 @@
   function desenhar() {
     const v = vista(), t = tipoAtual();
     root.dataset.vista = v; root.dataset.tipo = (v === 'narracao') ? 'apresentacao' : t;
-    const tit = v === 'inicio' ? 'Início' : ((root.dataset.tipo === 'apostila') ? 'Apostila' : 'Apresentação');
-    const sub = v === 'inicio' ? '' : v === 'gerar' ? 'Gerar' : v === 'narracao' ? 'Narração' : (root.dataset.tipo === 'apostila' ? 'Texto' : 'Roteiro');
+    const tit = v === 'inicio' ? 'Início' : v === 'preview' ? 'Prévia' : ((root.dataset.tipo === 'apostila') ? 'Apostila' : 'Apresentação');
+    const sub = v === 'inicio' ? '' : v === 'gerar' ? 'Gerar' : v === 'narracao' ? 'Narração' : v === 'preview' ? 'Exibição' : (root.dataset.tipo === 'apostila' ? 'Texto' : 'Roteiro');
     sel.querySelector('.cd-tt').textContent = tit; sel.querySelector('.cd-s').textContent = sub;
     sel.setAttribute('aria-label', 'Ferramenta: ' + tit + (sub ? ', ' + sub : '') + '. Abrir seletor');
-    const marcado = v === 'inicio' ? 'inicio' : v === 'narracao' ? 'narracao' : root.dataset.tipo;
+    const marcado = v === 'inicio' ? 'inicio' : v === 'narracao' ? 'narracao' : v === 'preview' ? 'preview' : root.dataset.tipo;
     menu.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.alvo === marcado)));
     const ap = root.dataset.tipo !== 'apostila';
     bNarr.hidden = !ap;
-    [[bEditar, v === 'editar'], [bNarr, v === 'narracao'], [bGerar, v === 'gerar']].forEach(([b, on]) => { if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+    [[bEditar, v === 'editar'], [bNarr, v === 'narracao'], [bPreview, v === 'preview'], [bGerar, v === 'gerar']].forEach(([b, on]) => { if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
     const la = document.querySelector('#ps .la-btn, #pg .la-btn');
     const n = la ? parseInt((la.textContent.match(/\d+/) || ['0'])[0], 10) : 0;
     nA11y.textContent = String(n); nA11y.hidden = !n;
@@ -147,8 +165,8 @@
   let agendado = false;
   const agendar = () => { if (agendado) return; agendado = true; requestAnimationFrame(() => { agendado = false; desenhar(); }); };
   new MutationObserver(agendar).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true, attributeFilter: ['hidden', 'class', 'aria-selected'] });
-  ['btnCriarZero', 'btnCriarApostila', 'btnBvExemplo'].forEach(id => { const b = $(id); if (b) b.addEventListener('click', () => { forcarInicio = false; gerar = false; }, true); });
-  document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('#abasApp button'); if (t) { gerar = false; forcarInicio = false; } }, true);
+  ['btnCriarZero', 'btnCriarApostila', 'btnBvExemplo'].forEach(id => { const b = $(id); if (b) b.addEventListener('click', () => { forcarInicio = false; gerar = false; preview = false; }, true); });
+  document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('#abasApp button'); if (t) { gerar = false; preview = false; forcarInicio = false; } }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) abrirMenu(false); });
   const D = window.DetalhesConteudo;  // abrir os detalhes do conteúdo leva à vista Gerar, onde eles ficam
   if (D && typeof D.abrir === 'function') { const original = D.abrir; D.abrir = function () { if (vista() !== 'gerar') ir('gerar'); return original.apply(this, arguments); }; }
