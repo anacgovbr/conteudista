@@ -1,5 +1,7 @@
 # Novidades do Conteudista
 ## 1.135 - 28/11/2026
+- **Exemplo e Limpar discretos:** ficam em texto pequeno no rodapé do editor, acima da contagem; com o texto vazio aparece só Carregar exemplo, com texto aparece só Limpar.
+- **Abrir o endereço leva ao Início:** o trabalho salvo continua disponível pelos cartões e pelo seletor; links com rota (#/...) ou conteúdo (#cx=) abrem direto no editor.
 - **Questões interativas na apostila:** Inserir › Questões oferece escolha única (a–e), múltipla escolha, certo ou errado, completar lacuna e resposta aberta. No HTML, a pessoa responde e clica em Conferir; a resposta e o comentário só aparecem depois. No DOCX e no EPUB a questão sai sem o gabarito. O exemplo da apostila traz um modelo de cada tipo.
 - **Localizar e substituir:** Ctrl+F no editor, Ctrl+H ou o botão de lupa abrem o painel; busca simples, por palavra inteira, diferenciando maiúsculas ou por expressão regular (com $1, $2 na troca), no texto atual, na Apresentação, na Apostila, nas notas da Narração ou em todos. Substituir tudo pode ser desfeito com Ctrl+Z.
 - **Áudio e vídeo:** `![descrição](arquivo.mp3)` ou `![descrição](video.mp4)` vira um player acessível na apostila e nos slides HTML (Inserir › Mídia).

@@ -283,3 +283,9 @@ dialog.mde-zoom button{display:block;margin:0 auto}
 html[data-vista="narracao"] .ln-modo{width:fit-content}
 .qz-prev{border:1px solid var(--c-borda,#ccc);border-left:4px solid var(--c-primaria,#1351b4);border-radius:10px;padding:10px 14px;margin:12px 0}.qz-prev-t{margin:0;font-size:12px;font-weight:700;text-transform:uppercase;color:var(--c-primaria-hover,#1351b4)}.qz-prev-r{font-size:12px;color:var(--c-texto-2,#555)}
 html body .bv-card{min-height:0!important;align-content:center;row-gap:4px;padding:22px 20px}html body .bv-card svg{grid-row:1 / span 2;align-self:center}html body .bv-card>button{grid-row:1 / span 2;align-self:center}
+
+/* Exemplo / Limpar: ação discreta no rodapé do editor */
+html[data-vista="editar"] #bcAcoesEdicao{display:flex!important;justify-content:flex-start;gap:4px;margin:0!important;padding:2px 16px 0!important;background:transparent;border:0}
+html[data-vista="editar"] #bcAcoesEdicao button{min-height:24px!important;height:auto!important;padding:0 4px!important;margin:0!important;font:500 12px/normal var(--c-fonte)!important;color:var(--c-texto-2)!important;background:none!important;border:0!important;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:2px}
+html[data-vista="editar"] #bcAcoesEdicao button:hover,html[data-vista="editar"] #bcAcoesEdicao button:focus-visible{color:var(--c-primaria-hover)!important;text-decoration-color:currentColor}
+html[data-vista="editar"] #bcAcoesEdicao button[hidden]{display:none!important}

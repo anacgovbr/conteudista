@@ -25,7 +25,7 @@
   const fecharPainel = () => { const b = $('btnMenuApp'); if (b && b.getAttribute('aria-expanded') === 'true') b.click(); };
 
   /* ---------- estado ---------- */
-  let gerar = false, preview = false, forcarInicio = false;
+  let gerar = false, preview = false, forcarInicio = !/^#(\/|cx=|tema=)/.test(location.hash);  // abrir o endereço da aplicação leva ao Início
   const secLoc = () => $('secLoc');
   const emNarracao = () => !!secLoc() && !secLoc().hidden;
   const tipoAtual = () => ($('tg') && $('tg').classList.contains('on') && !($('ts') && $('ts').classList.contains('on'))) ? 'apostila' : 'apresentacao';
@@ -145,6 +145,20 @@
     });
   }
 
+  /* Exemplo / Limpar: discretos, dentro do editor visível, acima da contagem; um ou outro conforme o texto */
+  function posicionarAcoes() {
+    const box = $('bcAcoesEdicao'); if (!box) return;
+    const ed = document.querySelector('#ps:not([hidden]) > .mde, #pg:not([hidden]) > .mde');
+    const st = ed && ed.querySelector(':scope > .mde-st');
+    if (st && st.previousElementSibling !== box) st.before(box);
+    const real = ed && ed.parentElement.id === 'ps' ? $('s') : $('g');
+    const vazio = !real || !real.value.trim();
+    if ($('ex')) $('ex').hidden = !vazio;
+    if ($('clr')) $('clr').hidden = vazio;
+  }
+  ['g', 's'].forEach(id => { const t = $(id); if (t) t.addEventListener('input', () => setTimeout(posicionarAcoes, 0)); });
+  document.addEventListener('input', e => { if (e.target && e.target.classList && e.target.classList.contains('mde-ta')) setTimeout(posicionarAcoes, 0); });
+
   /* ---------- desenhar ---------- */
   function desenhar() {
     const v = vista(), t = tipoAtual();
@@ -158,6 +172,7 @@
     const ap = root.dataset.tipo !== 'apostila';
     bNarr.hidden = !ap;
     [[bEditar, v === 'editar'], [bNarr, v === 'narracao'], [bPreview, v === 'preview'], [bGerar, v === 'gerar']].forEach(([b, on]) => { if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+    posicionarAcoes();
     const la = document.querySelector('#ps .la-btn, #pg .la-btn');
     const n = la ? parseInt((la.textContent.match(/\d+/) || ['0'])[0], 10) : 0;
     nA11y.textContent = String(n); nA11y.hidden = !n;
@@ -167,7 +182,7 @@
   const agendar = () => { if (agendado) return; agendado = true; requestAnimationFrame(() => { agendado = false; desenhar(); }); };
   new MutationObserver(agendar).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true, attributeFilter: ['hidden', 'class', 'aria-selected'] });
   ['btnCriarZero', 'btnCriarApostila', 'btnBvExemplo'].forEach(id => { const b = $(id); if (b) b.addEventListener('click', () => { forcarInicio = false; gerar = false; preview = false; }, true); });
-  document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('#abasApp button'); if (t) { gerar = false; preview = false; forcarInicio = false; } }, true);
+  document.addEventListener('click', e => { const t = e.isTrusted && e.target.closest && e.target.closest('#abasApp button'); if (t) { gerar = false; preview = false; forcarInicio = false; } }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) abrirMenu(false); });
   const D = window.DetalhesConteudo;  // abrir os detalhes do conteúdo leva à vista Gerar, onde eles ficam
   if (D && typeof D.abrir === 'function') { const original = D.abrir; D.abrir = function () { if (vista() !== 'gerar') ir('gerar'); return original.apply(this, arguments); }; }
