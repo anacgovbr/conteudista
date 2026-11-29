@@ -25,7 +25,9 @@
   const fecharPainel = () => { const b = $('btnMenuApp'); if (b && b.getAttribute('aria-expanded') === 'true') b.click(); };
 
   /* ---------- estado ---------- */
-  let gerar = false, preview = false, forcarInicio = !/^#(\/|cx=|tema=)/.test(location.hash);  // abrir o endereço da aplicação leva ao Início
+  let gerar = false, preview = false, forcarInicio = false;
+  const hashRota = /^#(\/|cx=|tema=)/.test(location.hash);
+  if (!temConteudo() && !hashRota) forcarInicio = true;  // abrir o endereço leva ao Início
   const secLoc = () => $('secLoc');
   const emNarracao = () => !!secLoc() && !secLoc().hidden;
   const tipoAtual = () => ($('tg') && $('tg').classList.contains('on') && !($('ts') && $('ts').classList.contains('on'))) ? 'apostila' : 'apresentacao';
