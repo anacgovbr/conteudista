@@ -62,6 +62,9 @@
     if (abaAtual() === aba) return true;
     if (window.Locucao && typeof window.Locucao.mostrarAba === 'function') window.Locucao.mostrarAba(aba);
     else if (aba !== 'locucao') { var b = document.getElementById(aba === 'apostila' ? 'tg' : 'ts'); if (b) b.click(); }
+    if (window.Casca && typeof window.Casca.ir === 'function') {
+      window.Casca.ir(aba === 'locucao' ? 'narracao' : aba);
+    }
     return abaAtual() === aba;
   }
   function aplicar(rota) {
