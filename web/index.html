@@ -138,8 +138,7 @@ details.sx>summary:hover h2,details.sx>summary:hover h3{color:var(--acc)}details
           <h4>Apresentação</h4>
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8"/></svg>
           <p>Slides com notas do apresentador. Inclui a narração em áudio.</p>
-          <ul class="bv-chips"><li>Roteiro</li><li>Narração</li><li>Gerar</li></ul>
-          <button type="button" id="btnCriarZero" class="sec">Começar</button>
+          <button type="button" id="btnCriarZero" class="sec" aria-label="Começar apresentação">Começar</button>
         </article>
       </li>
       <li>
@@ -147,8 +146,7 @@ details.sx>summary:hover h2,details.sx>summary:hover h3{color:var(--acc)}details
           <h4>Apostila</h4>
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6c-1.5-1.5-4-2-8-2v14c4 0 6.5.5 8 2 1.5-1.5 4-2 8-2V4c-4 0-6.5.5-8 2zM12 6v14"/></svg>
           <p>Texto para leitura, EPUB e impressão.</p>
-          <ul class="bv-chips"><li>Texto</li><li>Gerar</li></ul>
-          <button type="button" id="btnCriarApostila" class="sec">Começar</button>
+          <button type="button" id="btnCriarApostila" class="sec" aria-label="Começar apostila">Começar</button>
         </article>
       </li>
     </ul>
@@ -160,9 +158,9 @@ details.sx>summary:hover h2,details.sx>summary:hover h3{color:var(--acc)}details
     </div>
     <div class="bv-link" hidden><label for="impLink">Abrir link (PrivateBin, autocontido ou .md)</label>
     <input id="impLink" type="url" placeholder="https://…"> <button type="button" id="btnImpLink" class="sec">Abrir link</button></div>
-    <details class="bv-prompt" open><summary>Prompt curto (as instruções ficam no GitHub)</summary>
-      <pre id="promptIA">Crie material educacional sobre [TEMA], para [PÚBLICO-ALVO], com os objetivos [OBJETIVOS DE APRENDIZAGEM]. Leia e siga integralmente: https://raw.githubusercontent.com/anacgovbr/conteudista/main/docs/PROMPT_GERACAO_IA.md. Use os arquivos, textos e links de referência que eu fornecer. Entregue dois conteúdos Markdown compatíveis com o Conteudista: (1) apresentação com narração nas notas dos próprios slides; (2) apostila complementar. Se não conseguir acessar as instruções, solicite que eu cole seu conteúdo antes de gerar o material. Não diga que leu o documento se não teve acesso a ele.</pre>
-      <button type="button" id="btnCopiarPrompt" class="sec mini">Copiar prompt</button>
+    <details class="bv-prompt" open><summary>Prompt para uso em IA</summary>
+      <div class="bv-caixa" id="caixaPrompt" title="Clique para copiar o prompt"><button type="button" id="btnCopiarPrompt" class="sec mini">Copiar prompt</button><pre id="promptIA">Crie material educacional sobre [TEMA], para [PÚBLICO-ALVO], com os objetivos [OBJETIVOS DE APRENDIZAGEM]. Leia e siga integralmente: https://raw.githubusercontent.com/anacgovbr/conteudista/main/docs/PROMPT_GERACAO_IA.md. Use os arquivos, textos e links de referência que eu fornecer. Entregue dois conteúdos Markdown compatíveis com o Conteudista: (1) apresentação com narração nas notas dos próprios slides; (2) apostila complementar. Se não conseguir acessar as instruções, solicite que eu cole seu conteúdo antes de gerar o material. Não diga que leu o documento se não teve acesso a ele.</pre></div>
+      
       <p class="note" id="dicaPrompt">Se a IA utilizada permitir, anexe documentos ou forneça textos e links de referência para fundamentar o conteúdo. Se ela não abrir o endereço do prompt, cole o texto de <a href="https://github.com/anacgovbr/conteudista/blob/main/docs/PROMPT_GERACAO_IA.md" target="_blank" rel="noopener">Instruções para gerar o material (abre em nova aba)</a> e de <a href="https://github.com/anacgovbr/conteudista/blob/main/docs/REGRAS_ACESSIBILIDADE_LINGUAGEM_SIMPLES.md" target="_blank" rel="noopener">Regras de acessibilidade e linguagem simples (abre em nova aba)</a>.</p>
     </details>
     <p class="bv-nota"><span aria-hidden="true">🔒</span><span id="avisoPersistencia">Seus textos ficam neste navegador. Use o modo temporário para não salvar nada.</span></p>
@@ -1333,10 +1331,13 @@ $('impArquivos').onclick = () => { alvo = 's'; $('fmd').click(); };
 $('impArquivos').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('impArquivos').click(); } });
 ['dragover', 'dragleave'].forEach(ev => $('impArquivos').addEventListener(ev, e => { e.preventDefault(); $('impArquivos').classList.toggle('over', ev === 'dragover'); }));
 $('impArquivos').addEventListener('drop', async e => { e.preventDefault(); e.stopPropagation(); $('impArquivos').classList.remove('over'); await receberArquivos(e.dataTransfer.files, 's'); });
-$('btnCopiarPrompt').onclick = async () => {
-  try { await navigator.clipboard.writeText($('promptIA').textContent); $('btnCopiarPrompt').textContent = 'Prompt copiado'; setTimeout(() => { $('btnCopiarPrompt').textContent = 'Copiar prompt'; }, 1800); }
+async function copiarPrompt() {
+  const b = $('btnCopiarPrompt');
+  try { await navigator.clipboard.writeText($('promptIA').textContent); b.textContent = 'Prompt copiado'; $('caixaPrompt').classList.add('copiado'); if (window.UXFeedback && UXFeedback.anunciar) UXFeedback.anunciar('Prompt copiado para a área de transferência.'); setTimeout(() => { b.textContent = 'Copiar prompt'; $('caixaPrompt').classList.remove('copiado'); }, 1800); }
   catch { const s = getSelection(), r = document.createRange(); r.selectNodeContents($('promptIA')); s.removeAllRanges(); s.addRange(r); }
-};
+}
+$('btnCopiarPrompt').onclick = e => { e.stopPropagation(); copiarPrompt(); };
+$('caixaPrompt').addEventListener('click', e => { if (String(getSelection()) || e.target.closest('a')) return; copiarPrompt(); });
 ['g', 's'].forEach(id => $(id).addEventListener('input', atualizarInicioCriacao));
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('painelImportar').hidden) { $('painelImportar').hidden = true; $('btnAbrirImportar').focus(); } });
 
@@ -1381,5 +1382,6 @@ if (window.Temas) Temas.iniciar();
 <script src="modo-temporario.js?v=1.135" defer></script>
 <script src="rotas.js?v=1.135" defer></script>
 <script src="casca.js?v=1.135" defer></script>
+<script src="localizar.js?v=1.135" defer></script>
 </body>
 </html>

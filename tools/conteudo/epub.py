@@ -2,7 +2,7 @@ import re,html,os,base64,io,mimetypes,zipfile,hashlib,uuid,datetime
 from urllib.parse import unquote,unquote_to_bytes
 E=html.escape
 from .contexto import aviso, decorativa
-from . import licencas
+from . import licencas, questoes
 from .fontes import FONTES_DIR, LEITURAS, fontes_faces_unicas
 from .imagens import _ep_img_raw
 from .markdown import blocks, mermaid_edges, plain, runs, sem_comentarios, slug, title_of, url_ok, rotulo_destaque
@@ -89,6 +89,7 @@ def _ep_blocks(bl,cx,toc=None):
                 inner=('<p>'+marca+inner[3:]) if inner.startswith('<p>') else ('<p>'+marca+'</p>'+inner)
             o.append('<blockquote class="%s">%s</blockquote>'%(E(b[1] or ''),inner))
         elif k=='code':
+            if b[1] in ('questao','questão'):b=('code','',questoes.texto_simples(b[2]))
             if b[1]=='mermaid':
                 try:rows=mermaid_edges(b[2])
                 except Exception:rows=None

@@ -55,12 +55,14 @@
       if (l.startsWith('```')) {
         const lg = l.slice(3).trim(), b = []; i++;
         while (i < L.length && !L[i].startsWith('```')) b.push(L[i++]); i++;
+        if (lg === 'questao' || lg === 'questão') { const q = b.join('\n'), en = (q.match(/^\s*enunciado\s*:\s*(.*)$/mi) || [])[1] || 'Questão', tp = ((q.match(/^\s*tipo\s*:\s*(\S+)/mi) || [])[1] || 'unica').toLowerCase(), its = q.split('\n').map(x => x.match(/^\s*[-*]\s*\[[^\]]?\]\s*(.+)$/)).filter(Boolean).map(x => '<li>' + inline(x[1]) + '</li>').join(''); o.push('<section class="qz-prev"><p class="qz-prev-t">Questão · ' + esc(tp) + '</p><p><strong>' + inline(en) + '</strong></p>' + (its ? '<ol type="a">' + its + '</ol>' : '<p class="qz-prev-r">[campo de resposta]</p>') + '<p class="qz-prev-r">A resposta só aparece no HTML depois de responder.</p></section>'); continue; }
         o.push(lg === 'mermaid' ? '<div class="mw"><pre class="mermaid">' + esc(b.join('\n')) + '</pre></div>' : '<pre class="code"><code>' + esc(b.join('\n')) + '</code></pre>');
         continue;
       }
       let m = l.match(/^(#{1,6})\s+(.*)$/);
       if (m) { o.push('<h' + m[1].length + '>' + inline(m[2]) + '</h' + m[1].length + '>'); i++; continue; }
       m = l.match(/^\s*!\[([^\]]*)\]\(([^)\s]+)\)\s*$/);
+      if (m && /^data:(audio|video)\/|\.(mp3|ogg|oga|wav|m4a|aac|opus|mp4|webm|ogv|mov|m4v)(\?|#|$)/i.test(m[2])) { const v = /^data:video\/|\.(mp4|webm|ogv|mov|m4v)(\?|#|$)/i.test(m[2]) ? 'video' : 'audio'; o.push('<figure><' + v + ' controls preload="metadata" src="' + esc(m[2]) + '" aria-label="' + esc(m[1] || v) + '" style="max-width:100%"></' + v + '>' + (m[1] ? '<figcaption>' + esc(m[1]) + '</figcaption>' : '') + '</figure>'); i++; continue; }
       if (m) { o.push('<figure><img src="' + esc(m[2]) + '" alt="' + esc(m[1]) + '">' + (m[1] ? '<figcaption>' + esc(m[1]) + '</figcaption>' : '') + '</figure>'); i++; continue; }
       if (l.startsWith('|')) {
         const r = []; while (i < L.length && L[i].startsWith('|')) r.push(L[i++]);
@@ -672,6 +674,7 @@
         '<div class="mt"><b>(img:' + x.n + ')</b> <span class="dim"></span> <span>' + fmtTam(tamanhoB64(x.dados)) + (x.usos > 1 ? ' · ' + x.usos + ' usos' : '') + '</span>' +
         '<input type="text" value="' + esc(x.alts[0]) + '" title="Descrição (texto alternativo / legenda)" placeholder="Descrição / legenda"></div>' +
         '<div class="ac"><button type="button" data-a="ins" title="Inserir de novo no cursor">Inserir</button><button type="button" data-a="ver" title="Localizar no texto">Localizar</button><button type="button" class="rm" data-a="rm" title="Remover do texto">Remover</button></div>' +
+        '<div class="ac a3"><button type="button" data-a="ampl" title="Ver a imagem ampliada">Ampliar</button><button type="button" data-a="trocar" title="Trocar o arquivo da imagem, mantendo a descrição e a posição">Trocar</button><button type="button" data-a="baixar" title="Baixar a imagem">Baixar</button></div>' +
         '<div class="ac a2"><button type="button" data-a="esq" title="Mover para antes"' + (k === 0 ? ' disabled' : '') + '>◀</button><button type="button" data-a="red" title="Cortar, girar, redimensionar, formato">Editar</button><button type="button" data-a="dir" title="Mover para depois"' + (k === l.length - 1 ? ' disabled' : '') + '>▶</button></div></div>').join('');
       const ordem = l.map(x => x.n);
       setTimeout(atualizaSel, 0);
@@ -696,7 +699,23 @@
           const dir = card.classList.contains('alvo-d'); card.classList.remove('alvo-e', 'alvo-d'); if (src === n) return;
           const o = ordem.filter(x => x !== src); let j = o.indexOf(n) + (dir ? 1 : 0); o.splice(j, 0, src); reordenar(o);
         });
-        card.querySelector('[data-a="ver"]').onclick = localizar;
+        card.querySelector('[data-a="ampl"]').onclick = () => {
+          const d = document.createElement('dialog'); d.className = 'mde-zoom'; d.setAttribute('aria-label', 'Imagem ampliada');
+          d.innerHTML = '<img alt=""><p></p><button type="button" class="sec">Fechar</button>';
+          d.querySelector('img').src = imgs[n - 1]; d.querySelector('img').alt = card.querySelector('input').value; d.querySelector('p').textContent = card.querySelector('input').value || 'Sem descrição';
+          d.querySelector('button').onclick = () => d.close(); d.addEventListener('close', () => { d.remove(); card.querySelector('[data-a="ampl"]').focus(); });
+          d.addEventListener('click', e => { if (e.target === d) d.close(); });
+          document.body.appendChild(d); d.showModal(); d.querySelector('button').focus();
+        };
+        card.querySelector('[data-a="baixar"]').onclick = () => {
+          const u = imgs[n - 1], ext = ((u.match(/^data:image\/([a-z0-9.+-]+)/i) || [])[1] || 'png').replace('jpeg', 'jpg').replace('svg+xml', 'svg');
+          const a = document.createElement('a'); a.href = u; a.download = 'imagem-' + n + '.' + ext; document.body.appendChild(a); a.click(); a.remove();
+        };
+        card.querySelector('[data-a="trocar"]').onclick = () => {
+          const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*';
+          f.onchange = () => { const arq = f.files && f.files[0]; if (!arq) return; const r = new FileReader(); r.onload = () => { imgs[n - 1] = r.result; pushReal(false); galAssin = ''; galeria(); }; r.readAsDataURL(arq); };
+          f.click();
+        };        card.querySelector('[data-a="ver"]').onclick = localizar;
         card.querySelector('[data-a="ins"]').onclick = () => { const alt = card.querySelector('input').value.replace(/[\[\]]/g, ''); ins('![' + alt + '](img:' + n + ')'); };
         card.querySelector('[data-a="rm"]').onclick = async () => {
           if (!await Dialogo.perguntar('Remover esta imagem do texto (todas as ocorrências)? Use Ctrl+Z para desfazer.')) return;
@@ -767,7 +786,17 @@
       });
       B.push(['Capa', 'Marcar slide como capa/encerramento', () => ins('<!-- class: title -->\n'), undefined, 'Marcação do slide'], ['Destaque', 'Marcar slide como destaque', () => ins('<!-- class: highlight -->\n'), undefined, 'Marcação do slide'], [IC.note + ' Notas', 'Notas do apresentador', () => block('<!-- notas: texto para o apresentador -->'), undefined, 'Marcação do slide']);
     }
-    else B.push('|', [IC.hr, 'Separador', () => block('---'), undefined, 'Apostila'], [IC.ex + ' Exercício', 'Modelo de exercício', () => block('### Exercício N — Título\n\nEnunciado.'), undefined, 'Apostila']);
+    else {
+      const Q = '```questao\n';
+      B.push('|', [IC.hr, 'Separador', () => block('---'), undefined, 'Apostila'], [IC.ex + ' Exercício', 'Modelo de exercício', () => block('### Exercício N — Título\n\nEnunciado.'), undefined, 'Apostila'],
+        [IC.ex + ' Questão', 'Questão: escolha única (a, b, c, d, e)', () => block(Q + 'tipo: unica\nenunciado: Pergunta?\n- [ ] Alternativa a\n- [x] Alternativa b (correta)\n- [ ] Alternativa c\n- [ ] Alternativa d\n- [ ] Alternativa e\nexplicacao: Por que a alternativa b está correta.\n```'), undefined, 'Questões'],
+        [IC.ex + ' Questão', 'Questão: múltipla escolha (várias corretas)', () => block(Q + 'tipo: multipla\nenunciado: Marque as afirmações corretas.\n- [x] Correta 1\n- [ ] Incorreta\n- [x] Correta 2\nexplicacao: Comentário sobre as respostas.\n```'), undefined, 'Questões'],
+        [IC.ex + ' Questão', 'Questão: certo ou errado', () => block(Q + 'tipo: vf\nenunciado: Julgue os itens.\n- [C] Afirmação certa\n- [E] Afirmação errada\nexplicacao: Comentário sobre os itens.\n```'), undefined, 'Questões'],
+        [IC.ex + ' Questão', 'Questão: completar lacuna', () => block(Q + 'tipo: lacuna\nenunciado: Complete: a sigla da agência é ____.\nresposta: ANAC|Anac\nexplicacao: Variantes aceitas separadas por |.\n```'), undefined, 'Questões'],
+        [IC.ex + ' Questão', 'Questão: resposta aberta (conferir com modelo)', () => block(Q + 'tipo: aberta\nenunciado: Explique com suas palavras...\nresposta: Resposta comentada que aparece depois que a pessoa responde.\n```'), undefined, 'Questões']);
+    }
+    B.push('|', [IC.plus + ' Mídia', 'Áudio (arquivo .mp3, .ogg ou .wav)', () => ins('![Descrição do áudio](https://exemplo.gov.br/audio.mp3)'), undefined, 'Mídia'],
+      [IC.plus + ' Mídia', 'Vídeo (arquivo .mp4 ou .webm)', () => ins('![Descrição do vídeo, com legenda ou transcrição](https://exemplo.gov.br/video.mp4)'), undefined, 'Mídia']);
     B.push('sp', [IC.edit, 'Somente editor', null, 'm:e'], [IC.split, 'Editor + prévia', null, 'm:s'], [IC.eye, 'Somente prévia', null, 'm:p'], [IC.full, 'Tela cheia (Esc para sair)', null, 'fs']);
     B.forEach(x => {
       if (x === '|') { const d = document.createElement('span'); d.className = 'sep'; tb.append(d); return; }
