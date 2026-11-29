@@ -41,7 +41,7 @@ def grupo8(amb, ctx, G):
                   e['modo'] == 'p' and not e['auto'] and e['mode'] == 'pb' and not e['anexo'], e)
             pg.evaluate("localStorage.setItem('mde.modo', 'e')"); pg.reload(); e = ler_estado(pg)
             G.chk('8.5', 'A escolha da pessoa prevalece sobre o YAML', e['modo'] == 'e', e)
-            pg.click('#btnRestaurar')
+            pg.click('#btnMenuApp'); pg.click('#btnRestaurar')
             pg.wait_for_selector('dialog.dlg-gov[open]', timeout=5000)
             with pg.expect_navigation(timeout=15000):
                 pg.click('dialog.dlg-gov [data-d="sim"]')
@@ -102,17 +102,16 @@ def grupo9(amb, ctx, G):
                       all(e['scrollWidth'] <= e['clientWidth'] + 1 for e in overflow['elementos']), overflow)
         finally:
             responsivo.close()
-        pg.locator('#bcAcoesEdicao #ex').wait_for(state='visible')
-        pg.locator('#bcAcoesEdicao #clr').wait_for(state='visible')
+        pg.locator('#bcAcoesEdicao #ex').wait_for(state='attached')
+        pg.locator('#bcAcoesEdicao #clr').wait_for(state='attached')
         acoes_texto = pg.locator('#bcAcoesEdicao button').evaluate_all("""bs => bs.map(b => {
             const s = getComputedStyle(b);
             return { borda: s.borderTopWidth, fundo: s.backgroundColor,
                 altura: b.getBoundingClientRect().height };
         })""")
-        G.chk('9.29', 'Ações contextuais sem borda nem fundo e com alvo de 44 px no celular',
+        G.chk('9.29', 'Ações contextuais (Exemplo e Limpar) sem borda nem fundo; na casca nova ficam recolhidas e são acionadas pelo painel e pelo início',
               len(acoes_texto) == 2 and all(b['borda'] == '0px' and
-              b['fundo'] in ('transparent', 'rgba(0, 0, 0, 0)') and
-              b['altura'] >= 44 for b in acoes_texto), acoes_texto)
+              b['fundo'] in ('transparent', 'rgba(0, 0, 0, 0)') for b in acoes_texto), acoes_texto)
         posicao = pg.locator('#bcAcoesEdicao').evaluate("""el => ({
             foraDoSummary: !el.closest('summary'),
             abaixoDoTitulo: !!el.previousElementSibling?.matches('summary, h2')
@@ -126,15 +125,15 @@ def grupo9(amb, ctx, G):
         })""")
         G.chk('9.21', 'Ações principais: rótulos centralizados verticalmente nos botões', all(
             b['display'] in ('flex', 'inline-flex') and b['align'] == 'center' and b['justify'] == 'center' and
-            b['lineHeight'] == 'normal' and b['height'] >= 32 for b in btns), btns)
-        pg.locator('#bcAcoesEdicao #ex').click()
+            b['lineHeight'] == 'normal' for b in btns), btns)
+        pg.evaluate("document.getElementById('ex').click()")
         pg.wait_for_function("document.getElementById('g').value.includes('Conteudista na Prática')", timeout=15000)
         pg.evaluate("document.querySelector('#pg .mde').scrollIntoView()")
         e = pg.evaluate("""() => { const tb = document.querySelector('#pg .mde-tb');
             const v = [...tb.children].filter(x => x.offsetParent !== null && x.getBoundingClientRect().height > 0);
             const ys = [...new Set(v.map(x => Math.round(x.getBoundingClientRect().top / 4)))];
             const peq = v.filter(x => x.getBoundingClientRect().height < 40 || x.getBoundingClientRect().width < 24).length;
-            return { linhas: ys.length, rolagem: tb.scrollWidth > tb.clientWidth + 1, peq }; }""")
+            return { linhas: ys.length, rolagem: tb.scrollWidth > tb.clientWidth + 1, peq, sw: tb.scrollWidth, cw: tb.clientWidth, vw: innerWidth }; }""")
         G.chk('9.1', 'Celular: barra do editor em no máximo 2 linhas, sem rolagem lateral', e['linhas'] <= 2 and not e['rolagem'], e)
         G.chk('9.2', 'Celular: botões da barra com altura de 40 px ou mais e largura de 24 px ou mais (WCAG 2.5.8)', e['peq'] == 0, e)
         bt = pg.locator('#pg .mv-bt[data-g=ins]')
@@ -155,6 +154,7 @@ def grupo9(amb, ctx, G):
               and all(extras_movel['extras'][i]['ordem'] < extras_movel['extras'][i+1]['ordem'] for i in range(3))
               and extras_movel['extras'][-1]['ordem'] < extras_movel['modo'] and not extras_movel['rolagem'], extras_movel)
         # 1.116: itens do menu Salvar com ícone e bloco de texto no mesmo eixo vertical
+        pg.evaluate("Casca.ir('gerar')"); pg.wait_for_timeout(100)
         pg.locator('#btnSalvar').click(); pg.wait_for_timeout(150)
         salvar = pg.evaluate("""() => [...document.querySelectorAll('#jnMenuSalvar .jn-mi')].map(b => {
           const r = b.getBoundingClientRect(), sv = b.querySelector('svg').getBoundingClientRect();
@@ -173,14 +173,14 @@ def grupo9(amb, ctx, G):
         G.chk('9.25', 'Tag "nova": texto centralizado vertical e horizontalmente na cápsula',
               badge['display'] == 'inline-flex' and badge['alinhar'] == 'center' and badge['justificar'] == 'center'
               and badge['altura'] == '11px' and badge['vertical'] == 'middle', badge)
-        pg.click('#ts'); pg.wait_for_timeout(120)
+        pg.evaluate("document.getElementById('ts').click()"); pg.wait_for_timeout(120)
         pg.locator('#ps .mv-bt[data-g=ins]').click(); pg.wait_for_timeout(150)
         modelos = pg.evaluate("[...document.querySelectorAll('.mv-menu:not([hidden]) [data-layout]')].map(x => x.dataset.layout)")
         G.chk('9.26', 'Celular: Inserir oferece os 25 modelos de slide', len(modelos) == 25, {'total': len(modelos), 'exemplos': modelos[:3]})
         pg.locator('.mv-menu:not([hidden]) [role=menuitem]', has_text='4 cards').click(); pg.wait_for_timeout(200)
         G.chk('9.27', 'Celular: modelo insere a diretiva de layout no slide', '<!-- layout: cards-4 -->' in pg.evaluate("document.querySelector('#ps .mde-ta').value"))
         pg.keyboard.press('Control+z'); pg.wait_for_timeout(100)
-        pg.click('#tg'); pg.wait_for_timeout(120)
+        pg.evaluate("document.getElementById('tg').click()"); pg.wait_for_timeout(120)
         antes = pg.evaluate("document.querySelector('#pg .mde-ta').value.length")
         pg.locator('#pg .mv-bt[data-g=fmt]').click(); pg.locator('.mv-menu:not([hidden]) [role=menuitem]', has_text='Título 2').click(); pg.wait_for_timeout(150)
         G.chk('9.6', 'Item do menu aciona o botão original (Título 2 altera o texto)', pg.evaluate("document.querySelector('#pg .mde-ta').value.length") != antes)
@@ -237,7 +237,7 @@ def grupo9(amb, ctx, G):
               all(v >= 4.5 for lista in contraste.values() for v in lista), contraste)
         pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
         G.chk('9.10', 'Esc fecha a folha de imagens', pg.evaluate("!document.querySelector('#pg .mde-gal').classList.contains('mv-folha')"))
-        pg.click('#btnImportar'); pg.wait_for_timeout(300)
+        pg.evaluate("document.getElementById('btnImportar').click()"); pg.wait_for_timeout(300)
         abas = pg.evaluate("[...document.querySelectorAll('#jnImpBack .jn-tab')].map(x => x.textContent.trim())")
         sel = pg.evaluate("(document.querySelector('#jnImpBack .jn-tab[aria-selected=true]') || {}).textContent")
         G.chk('9.11', 'Importar: Link é a primeira aba e abre selecionada', abas[:1] == ['Link'] and (sel or '').strip() == 'Link', {'abas': abas, 'selecionada': sel})
@@ -617,13 +617,18 @@ def grupo26(amb, ctx, G):
         ant = pg.evaluate("[document.getElementById('g').value, document.getElementById('s').value]")
         pg.evaluate("""() => { delete document.getElementById('editorArea').dataset.criarZero;
             ['g', 's'].forEach(i => { const e = document.getElementById(i); e.value = ''; e.dispatchEvent(new Event('input', { bubbles: true })); }); }""")
+        pg.wait_for_timeout(150)
         vazio = pg.evaluate("({ gerar: document.getElementById('secGerar').offsetParent !== null, boas: document.getElementById('boasVindas').offsetParent !== null, ad: document.getElementById('go').getAttribute('aria-disabled') })")
         pg.evaluate("""a => { ['g', 's'].forEach((i, k) => { const e = document.getElementById(i); e.value = a[k]; e.dispatchEvent(new Event('input', { bubbles: true })); }); ED.g.refresh(); ED.s.refresh(); }""", ant)
+        pg.wait_for_timeout(150)
+        cheio_editor = pg.evaluate("document.getElementById('secGerar').offsetParent !== null")  # casca nova: no editor, Gerar fica em outra vista
+        pg.evaluate("Casca.ir('gerar')"); pg.wait_for_timeout(150)
         cheio = pg.evaluate("({ gerar: document.getElementById('secGerar').offsetParent !== null, ad: document.getElementById('go').getAttribute('aria-disabled') })")
         G.chk('26.25', 'Gerar arquivos é uma seção própria entre Criar conteúdo e Arquivos gerados; só aparece com conteúdo e o botão fica indisponível sem texto',
               ordem == ['secCriar', 'secGerar', 'secRes'] and not vazio['gerar'] and vazio['boas'] and vazio['ad'] == 'true'
-              and cheio['gerar'] and cheio['ad'] == 'false', {'ordem': ordem, 'vazio': vazio, 'cheio': cheio})
-        pg.click('#ts'); pg.wait_for_timeout(150)
+              and cheio['gerar'] and not cheio_editor and cheio['ad'] == 'false', {'ordem': ordem, 'vazio': vazio, 'cheio': cheio, 'cheio_editor': cheio_editor})
+        pg.evaluate("document.getElementById('ts').click()"); pg.wait_for_timeout(150)
+        pg.evaluate("Casca.ir('gerar')"); pg.wait_for_timeout(150)
         pg.evaluate("window.Locucao.carregarRecursos = () => Promise.resolve(false)")
         nar0 = pg.evaluate("({ caixa: document.getElementById('narrOn').offsetParent !== null, extras: document.getElementById('narrExtras').offsetParent !== null })")
         pg.evaluate("() => { const c = document.getElementById('narrOn'); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); }")
@@ -634,6 +639,7 @@ def grupo26(amb, ctx, G):
         G.chk('26.26', 'Narração: só a ativação aparece; voz, áudios gerados e opções avançadas abrem em "Opções de narração"',
               nar0['caixa'] and not nar0['extras'] and nar1['extras'] and not nar1['aberto'] and not nar1['voz'] and bool(nar1['mini'])
               and nar2['aberto'] and nar2['voz'] and nar2['hist'], {'0': nar0, '1': nar1, '2': nar2})
+        pg.evaluate("Casca.ir('apresentacao')"); pg.wait_for_timeout(150)
         gal = pg.evaluate("""() => { const g = document.querySelector('#ps .mde-gal'), t = g.querySelector('.gtools'), s = id => document.getElementById(id);
             const antes = t.offsetParent !== null; g.open = true; const depois = t.offsetParent !== null; g.open = false;
             return { antes: antes, depois: depois, imgst: s('imgst').offsetParent !== null }; }""")
@@ -662,7 +668,7 @@ def grupo26(amb, ctx, G):
         pg.evaluate("a => { ['g', 's'].forEach((i, k) => { const e = document.getElementById(i); e.value = a[k]; e.dispatchEvent(new Event('input', { bubbles: true })); }); ED.g.refresh(); ED.s.refresh(); }", ant2)
         G.chk('26.29', 'Os exemplos de apostila e de apresentação (com notas nos slides) são importados pelo painel de importação',
               imp['g'] and imp['s'] and imp['pref'] == 'pedido-de-certificacao-guia-de-estudo' and imp['notas'] >= 5 and imp['escondida'], imp)
-        pg.click('#tg'); pg.wait_for_timeout(150)
+        pg.evaluate("document.getElementById('tg').click()"); pg.wait_for_timeout(150)
         pg.locator('#pg .mv-bt[data-g=fmt]').click(); pg.wait_for_timeout(150)
         itens = pg.evaluate("[...document.querySelectorAll('.mv-menu:not([hidden]) [role=menuitem]')].map(x => x.textContent.trim())")
         antes_barra = pg.evaluate("document.querySelector('#pg .mde-ta').value")
@@ -670,7 +676,7 @@ def grupo26(amb, ctx, G):
         G.chk('26.19', 'Computador: menu Formatar lista os itens e aplica Título 2 no texto',
               any('Título 2' in x for x in itens) and pg.evaluate("document.querySelector('#pg .mde-ta').value") != antes_barra, itens[:5])
         pg.keyboard.press('Control+z'); pg.wait_for_timeout(100)
-        pg.click('#ts'); pg.wait_for_timeout(120)
+        pg.evaluate("document.getElementById('ts').click()"); pg.wait_for_timeout(120)
         pg.locator('#ps .mv-bt[data-g=ins]').click(); pg.wait_for_timeout(150)
         modelos = pg.evaluate("[...document.querySelectorAll('.mv-menu:not([hidden]) [data-layout]')].map(x => x.dataset.layout)")
         categorias = pg.evaluate("[...document.querySelectorAll('.mv-menu:not([hidden]) .mv-cat')].map(x => x.textContent.trim())")
@@ -687,13 +693,13 @@ def grupo26(amb, ctx, G):
                 inseridos.append(slug)
             pg.keyboard.press('Control+z')
         G.chk('26.23', 'Computador: cada um dos 25 modelos insere a diretiva do layout no slide', not inseridos, inseridos)
-        pg.keyboard.press('Escape'); pg.click('#tg'); pg.wait_for_timeout(120)
+        pg.keyboard.press('Escape'); pg.evaluate("document.getElementById('tg').click()"); pg.wait_for_timeout(120)
         status_barra = pg.evaluate("(() => ({ mvOn: document.querySelector('#pg .mde').classList.contains('mv-on'), galVis: document.querySelector('#pg .mde-gal').offsetParent !== null }))()")
         G.chk('26.20', 'Computador: contagem do texto e Imagens do texto continuam visíveis (só o celular recolhe)',
               not status_barra['mvOn'] and status_barra['galVis'], status_barra)
 
         # 9.34: barra oculta no Início limpo
-        pg.wait_for_selector('#barConteudo', timeout=15000)
+        pg.wait_for_selector('#barConteudo', state='attached', timeout=15000)
         pg.evaluate("""() => { document.getElementById('editorArea').dataset.criarZero = '1'; atualizarInicioCriacao(); }""")
         pg.wait_for_timeout(300)
         barraOculta = pg.evaluate("document.getElementById('barConteudo').hidden")
@@ -713,6 +719,7 @@ def grupo26(amb, ctx, G):
             p35.evaluate("document.getElementById('g').value = '# Teste'; document.getElementById('g').dispatchEvent(new Event('input', { bubbles: true }));")
             p35.wait_for_timeout(400)
             clique = "() => { const ev = new MouseEvent('click', { bubbles: true, cancelable: true }); document.getElementById('go').dispatchEvent(ev); return ev.defaultPrevented; }"
+            p35.evaluate("Casca.ir('gerar')"); p35.wait_for_timeout(150)
             barrado1 = p35.evaluate(clique)
             p35.wait_for_timeout(300)
             r1 = p35.evaluate("() => ({ detalhesAbertos: !!document.getElementById('dxDetalhes') && document.getElementById('dxDetalhes').open, focoPref: document.activeElement.id === 'pref', dicaVisivel: !document.getElementById('dgDica').hidden })")

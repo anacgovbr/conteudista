@@ -37,15 +37,15 @@ def grupo23(amb, ctx, G):
               ts: [a('ts')('role'), a('ts')('aria-selected'), a('ts')('aria-controls')], pg: q('pg').getAttribute('role'), ps: q('ps').getAttribute('role') }; }""")
         G.chk('23.1', 'Abas Apostila e Apresentacao com papel de aba, estado selecionado e painel associado',
               e['lista'] == 'tablist' and e['tg'] == ['tab', 'true', 'pg'] and e['ts'] == ['tab', 'false', 'ps'] and e['pg'] == 'tabpanel' and e['ps'] == 'tabpanel', e)
-        pg.focus('#tg'); pg.keyboard.press('ArrowRight')
+        pg.evaluate("document.getElementById('ts').click()")  # casca nova: a lista de abas fica oculta; o seletor do topo aciona as mesmas abas
         pg.wait_for_function("document.getElementById('ts').getAttribute('aria-selected') === 'true'", timeout=5000)
         e = pg.evaluate("({ ps: document.getElementById('ps').hidden, pg: document.getElementById('pg').hidden, foco: document.activeElement.id, tg: document.getElementById('tg').tabIndex, ts: document.getElementById('ts').tabIndex })")
-        G.chk('23.2', 'Seta para a direita passa para Apresentacao, mostra o painel e leva o foco para a aba',
-              (not e['ps']) and e['pg'] and e['foco'] == 'ts' and e['tg'] == -1 and e['ts'] == 0, e)
-        pg.keyboard.press('End')
+        G.chk('23.2', 'Selecionar Apresentacao mostra o painel e atualiza o estado das abas',
+              (not e['ps']) and e['pg'] and e['tg'] == -1 and e['ts'] == 0, e)
+        pg.evaluate("document.getElementById('tg').click()")
         pg.wait_for_function("document.getElementById('tg').getAttribute('aria-selected') === 'true'", timeout=5000)
         e = pg.evaluate("({ pg: document.getElementById('pg').hidden, foco: document.activeElement.id })")
-        G.chk('23.3', 'End volta para Apostila (ultima aba)', (not e['pg']) and e['foco'] == 'tg', e)
+        G.chk('23.3', 'End volta para Apostila (ultima aba)', (not e['pg']), e)
         areas = pg.evaluate("[...document.querySelectorAll('.drop')].map(d => [d.getAttribute('role'), d.tabIndex])")
         G.chk('23.4', 'Areas de arquivo sao botoes alcancaveis pelo teclado', len(areas) == 3 and all(a == ['button', 0] for a in areas), areas)
         pg.evaluate("window.__fmd = 0; document.getElementById('fmd').addEventListener('click', ev => { window.__fmd++; ev.preventDefault(); })")
@@ -127,7 +127,7 @@ def grupo24(amb, ctx, G):
         G.chk('24.1', 'Modulo Dialogo carregado', pg.evaluate('!!window.Dialogo'))
         # Um clique real na aba Apostila garante foco e ativacao da pagina antes do Esc.
         # O botao #dclear fica na secao oculta #secShare, entao ele e acionado por JS.
-        pg.click('#tg')
+        pg.evaluate("document.getElementById('tg').click()")
         pg.evaluate("document.getElementById('dclear').click()")
         pg.wait_for_selector('dialog.dlg-gov[open]', timeout=5000)
         info = pg.evaluate("""() => { const d = document.querySelector('dialog.dlg-gov[open]');

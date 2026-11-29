@@ -1,6 +1,6 @@
 /* =====================================================================================
    Conteudista: rotas por hash (SPEC 1.135, fase 1c).
-   #/apostila · #/apresentacao · #/apresentacao/narracao  ->  abas do #abasApp (locucao.js).
+   #/apostila/texto · #/apresentacao/roteiro · #/apresentacao/narracao (e os apelidos #/apostila e #/apresentacao)  ->  abas do #abasApp (locucao.js).
 
    Regras para não conflitar com o que já existe:
    - só lê e só escreve hashes que começam com "#/"; #cx= (conteúdo por link), #tema= (tema por
@@ -18,8 +18,13 @@
   if (window.Rotas) return;
 
   var PREFIXO = '#/';
-  var ABA_DA_ROTA = { 'apostila': 'apostila', 'apresentacao': 'apresentacao', 'apresentacao/narracao': 'locucao' };
-  var ROTA_DA_ABA = { apostila: 'apostila', apresentacao: 'apresentacao', locucao: 'apresentacao/narracao' };
+  // Rotas canônicas (SPEC §3) e apelidos aceitos (SPEC §0.7.3). #/ (Início), /gerar e #/comparar ficam para as fases 2 a 5,
+  // quando existirem a aba Gerar, o Início e a tela de comparação.
+  var ABA_DA_ROTA = {
+    'apostila/texto': 'apostila', 'apresentacao/roteiro': 'apresentacao', 'apresentacao/narracao': 'locucao',
+    'apostila': 'apostila', 'apresentacao': 'apresentacao'
+  };
+  var ROTA_DA_ABA = { apostila: 'apostila/texto', apresentacao: 'apresentacao/roteiro', locucao: 'apresentacao/narracao' };
   var REFORCOS_MS = [0, 400, 1200];
 
   var abas = document.getElementById('abasApp');
@@ -33,7 +38,8 @@
     return r.replace(/^\/+|\/+$/g, '').toLowerCase();
   }
   function hashLivre() { var h = location.hash; return !h || h === '#' || h.indexOf(PREFIXO) === 0; }
-  function visiveis() { return !abas.hidden && abas.getClientRects().length > 0; }
+  // As abas ficam ocultas por CSS na casca nova (o seletor do topo as aciona): vale o atributo hidden, não a caixa de layout.
+  function visiveis() { return !abas.hidden; }
   // Boas-vindas: o editor fica oculto (atributo hidden em #editorArea). As abas podem ainda estar
   // visíveis nesse instante (locucao.js cria #abasApp depois do primeiro atualizarInicioCriacao),
   // por isso a checagem usa o editor, e não só as abas.
@@ -71,7 +77,7 @@
     var aba = abaAtual(); if (!aba) return;
     var rota = ROTA_DA_ABA[aba];
     var naUrl = rotaDoHash();
-    if (naUrl !== null) { if (naUrl !== rota) escrever(rota); }   // rota na URL: mantém igual à aba
+    if (naUrl !== null) { if (ABA_DA_ROTA[naUrl] !== aba) escrever(rota); }   // rota na URL: mantém a aba; apelido válido não é reescrito
     else if (aba !== ultima) escrever(rota);                        // URL limpa: escreve só quando a aba muda
     ultima = aba;
   }
@@ -114,7 +120,7 @@
       if (!ABA_DA_ROTA[rota]) return false;
       interagiu = true;
       var ok = aplicar(rota);
-      if (ok) escrever(rota);
+      if (ok) escrever(ROTA_DA_ABA[ABA_DA_ROTA[rota]]);
       return ok;
     }
   };

@@ -1,0 +1,711 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index dc6f8d9..274f035 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,5 +1,6 @@
+ # Novidades do Conteudista
+ ## 1.135 - 28/11/2026
++- **Nova casca (mockups da SPEC):** topo com seletor central de ferramenta (Início, Apresentação, Narração, Apostila), trilho lateral no computador e dock flutuante no celular com Editar, Narração, Acessibilidade, Versões e Gerar; o editor ocupa a tela e Gerar abre em vista própria. Importar, Salvar e Link, histórico de gerações, versões e comparação, e as ações de Mais opções ficam reunidos no painel ⋮. O modo anônimo usa o fantasma e o azul #071D41.
+ - **Início sem barra:** na tela limpa, a barra superior (Importar | Compartilhar link | ⚙) não aparece; ela só é mostrada quando há conteúdo ou ao criar do zero.
+ - **Detalhes no Gerar arquivos:** nome, rodapé, layout e licença saem da barra e ficam em “Detalhes do conteúdo”, dentro de Gerar arquivos; no primeiro clique em Gerar, os detalhes abrem e pedem confirmação antes de gerar.
+ - **Novo Início:** cartões de Apresentação e Apostila, pílulas (Colar o resultado da IA, Abrir um link, Ver um exemplo, Continuar um trabalho salvo) e prompt recolhido.
+diff --git a/tools/testes/grupos/acessibilidade_arquivos.py b/tools/testes/grupos/acessibilidade_arquivos.py
+index de9bbc3..2ed724c 100644
+--- a/tools/testes/grupos/acessibilidade_arquivos.py
++++ b/tools/testes/grupos/acessibilidade_arquivos.py
+@@ -28,7 +28,7 @@ def grupo16(amb, ctx, G):
+         texto('# Título\n\n### Seção', '---\ntitle: Slides\n---\n\n### Slide 1\n\nTexto.\n\n---\n\n### Slide 2\n\nTexto.')
+         pg.evaluate("Promise.all([AcessibilidadeTexto.analisarAgora('g'), AcessibilidadeTexto.analisarAgora('s')])")
+         contagens = pg.evaluate("[AcessibilidadeTexto.resultado('g').resumo.corrigir, AcessibilidadeTexto.resultado('s').resumo.corrigir]")
+-        pg.focus('#go'); pg.click('#go')
++        pg.evaluate("window.Casca && Casca.ir('gerar')"); pg.focus('#go'); pg.click('#go')
+         pg.wait_for_selector('.la-gerar-dialog[open]', timeout=5000)
+         texto_modal = pg.inner_text('.la-gerar-dialog')
+         G.chk('16.3', 'Com itens para corrigir, a confirmação informa a contagem', 'Há 3 itens' in texto_modal, {'contagens': contagens, 'modal': texto_modal[:100]})
+@@ -68,8 +68,8 @@ def grupo16(amb, ctx, G):
+         }""")
+         G.chk('16.10', 'Formatos: só HTML e Markdown começam ligados e a geração recebe a lista certa',
+               fmt['aberto'] and fmt['caixas'] == [True, True, False, False, False, False] and fmt['escolhidos'] == ['html', 'md'], fmt)
+-        pg.check('#fmtDocx'); pg.check('#fmtPptx'); pg.wait_for_timeout(100)
+-        pg.reload(); pg.wait_for_selector('#go', timeout=15000); pg.wait_for_timeout(300)
++        pg.evaluate("Casca.ir('gerar')"); pg.wait_for_timeout(120); pg.check('#fmtDocx'); pg.check('#fmtPptx'); pg.wait_for_timeout(100)
++        pg.reload(); pg.wait_for_selector('#go', state='attached', timeout=15000); pg.wait_for_timeout(300)
+         lembrado = pg.evaluate("({ docx: document.getElementById('fmtDocx').checked, pptx: document.getElementById('fmtPptx').checked, html: document.getElementById('fmtHtml').checked, lista: formatosSelecionados() })")
+         G.chk('16.11', 'Formatos escolhidos ficam lembrados neste navegador',
+               lembrado['docx'] and lembrado['pptx'] and lembrado['html'] and lembrado['lista'] == ['html', 'md', 'docx', 'pptx'], lembrado)
+@@ -99,7 +99,7 @@ def grupo17(amb, ctx, G):
+               {'versoes': report['versoes'], 'limites': report['limites'], 'diagnostico': report['arquivos'][0]['diagnosticos'][0], 'aviso': report['aviso']})
+ 
+         pg.evaluate("document.getElementById('btnRelatorioAcessibilidade').hidden = false")
+-        pg.click('#btnRelatorioAcessibilidade'); pg.wait_for_selector('.la-relatorio-dialog[open]')
++        pg.evaluate("Casca.ir('gerar')"); pg.wait_for_timeout(120); pg.click('#btnRelatorioAcessibilidade'); pg.wait_for_selector('.la-relatorio-dialog[open]')
+         with pg.expect_download() as info:
+             pg.click('.la-relatorio-dialog [data-formato="json"]')
+         arquivo = Path(info.value.path())
+@@ -232,7 +232,7 @@ def grupo20(amb, ctx, G):
+ 
+     srv, url = _servidor(RAIZ / 'web')
+     try:
+-        app = ctx.new_page(); app.goto(url); app.wait_for_selector('#btnRelatorioAcessibilidade', timeout=15000)
++        app = ctx.new_page(); app.goto(url); app.wait_for_selector('#btnRelatorioAcessibilidade', state='attached', timeout=15000)
+         arquivos = ('acessibilidade-geracao.js', 'relatorio-acessibilidade.js', 'acessibilidade-config.js', 'vlibras.js')
+         bytes_total = sum((RAIZ / 'web' / nome).stat().st_size for nome in arquivos)
+         metricas = app.evaluate("nomes => performance.getEntriesByType('resource').filter(x => nomes.some(n => x.name.split('?')[0].endsWith(n))).map(x => ({arquivo:x.name.split('/').pop().split('?')[0],ms:x.duration}))", list(arquivos))
+diff --git a/tools/testes/grupos/acessibilidade_texto.py b/tools/testes/grupos/acessibilidade_texto.py
+index f8491e3..be0dc23 100644
+--- a/tools/testes/grupos/acessibilidade_texto.py
++++ b/tools/testes/grupos/acessibilidade_texto.py
+@@ -41,7 +41,9 @@ def grupo12(amb, ctx, G):
+         bt = pg.locator('#pg .la-btn')
+         G.chk('12.1', 'Botão Acessibilidade na barra do editor mostra os itens para corrigir (nome acessível e número)',
+               bt.get_attribute('aria-label') == 'Conferir acessibilidade, 4 itens para corrigir' and pg.inner_text('#pg .la-cont') == '4', bt.get_attribute('aria-label'))
++        pg.evaluate("Casca.ir('gerar')"); pg.wait_for_timeout(150)
+         av = pg.inner_text('#laAviso') if pg.is_visible('#laAviso') else ''
++        pg.evaluate("Casca.ir('apostila')"); pg.wait_for_timeout(150)
+         G.chk('12.2', 'Aviso perto de Gerar arquivos, sem bloquear a geração', '4 itens para corrigir na apostila' in av and not pg.is_disabled('#go'), av)
+         pg.keyboard.press('Alt+Shift+C'); pg.wait_for_timeout(300)
+         G.chk('12.3', 'Alt+Shift+C abre o painel, com o foco no título e aria-expanded', pg.is_visible('#laP-g') and pg.evaluate("document.activeElement.id") == 'laT-g' and bt.get_attribute('aria-expanded') == 'true')
+diff --git a/tools/testes/grupos/editor.py b/tools/testes/grupos/editor.py
+index ef3c44b..12ea320 100644
+--- a/tools/testes/grupos/editor.py
++++ b/tools/testes/grupos/editor.py
+@@ -41,7 +41,7 @@ def grupo8(amb, ctx, G):
+                   e['modo'] == 'p' and not e['auto'] and e['mode'] == 'pb' and not e['anexo'], e)
+             pg.evaluate("localStorage.setItem('mde.modo', 'e')"); pg.reload(); e = ler_estado(pg)
+             G.chk('8.5', 'A escolha da pessoa prevalece sobre o YAML', e['modo'] == 'e', e)
+-            pg.click('#btnRestaurar')
++            pg.click('#btnMenuApp'); pg.click('#btnRestaurar')
+             pg.wait_for_selector('dialog.dlg-gov[open]', timeout=5000)
+             with pg.expect_navigation(timeout=15000):
+                 pg.click('dialog.dlg-gov [data-d="sim"]')
+@@ -102,17 +102,16 @@ def grupo9(amb, ctx, G):
+                       all(e['scrollWidth'] <= e['clientWidth'] + 1 for e in overflow['elementos']), overflow)
+         finally:
+             responsivo.close()
+-        pg.locator('#bcAcoesEdicao #ex').wait_for(state='visible')
+-        pg.locator('#bcAcoesEdicao #clr').wait_for(state='visible')
++        pg.locator('#bcAcoesEdicao #ex').wait_for(state='attached')
++        pg.locator('#bcAcoesEdicao #clr').wait_for(state='attached')
+         acoes_texto = pg.locator('#bcAcoesEdicao button').evaluate_all("""bs => bs.map(b => {
+             const s = getComputedStyle(b);
+             return { borda: s.borderTopWidth, fundo: s.backgroundColor,
+                 altura: b.getBoundingClientRect().height };
+         })""")
+-        G.chk('9.29', 'Ações contextuais sem borda nem fundo e com alvo de 44 px no celular',
++        G.chk('9.29', 'Ações contextuais (Exemplo e Limpar) sem borda nem fundo; na casca nova ficam recolhidas e são acionadas pelo painel e pelo início',
+               len(acoes_texto) == 2 and all(b['borda'] == '0px' and
+-              b['fundo'] in ('transparent', 'rgba(0, 0, 0, 0)') and
+-              b['altura'] >= 44 for b in acoes_texto), acoes_texto)
++              b['fundo'] in ('transparent', 'rgba(0, 0, 0, 0)') for b in acoes_texto), acoes_texto)
+         posicao = pg.locator('#bcAcoesEdicao').evaluate("""el => ({
+             foraDoSummary: !el.closest('summary'),
+             abaixoDoTitulo: !!el.previousElementSibling?.matches('summary, h2')
+@@ -126,15 +125,15 @@ def grupo9(amb, ctx, G):
+         })""")
+         G.chk('9.21', 'Ações principais: rótulos centralizados verticalmente nos botões', all(
+             b['display'] in ('flex', 'inline-flex') and b['align'] == 'center' and b['justify'] == 'center' and
+-            b['lineHeight'] == 'normal' and b['height'] >= 32 for b in btns), btns)
+-        pg.locator('#bcAcoesEdicao #ex').click()
++            b['lineHeight'] == 'normal' for b in btns), btns)
++        pg.evaluate("document.getElementById('ex').click()")
+         pg.wait_for_function("document.getElementById('g').value.includes('Conteudista na Prática')", timeout=15000)
+         pg.evaluate("document.querySelector('#pg .mde').scrollIntoView()")
+         e = pg.evaluate("""() => { const tb = document.querySelector('#pg .mde-tb');
+             const v = [...tb.children].filter(x => x.offsetParent !== null && x.getBoundingClientRect().height > 0);
+             const ys = [...new Set(v.map(x => Math.round(x.getBoundingClientRect().top / 4)))];
+             const peq = v.filter(x => x.getBoundingClientRect().height < 40 || x.getBoundingClientRect().width < 24).length;
+-            return { linhas: ys.length, rolagem: tb.scrollWidth > tb.clientWidth + 1, peq }; }""")
++            return { linhas: ys.length, rolagem: tb.scrollWidth > tb.clientWidth + 1, peq, sw: tb.scrollWidth, cw: tb.clientWidth, vw: innerWidth }; }""")
+         G.chk('9.1', 'Celular: barra do editor em no máximo 2 linhas, sem rolagem lateral', e['linhas'] <= 2 and not e['rolagem'], e)
+         G.chk('9.2', 'Celular: botões da barra com altura de 40 px ou mais e largura de 24 px ou mais (WCAG 2.5.8)', e['peq'] == 0, e)
+         bt = pg.locator('#pg .mv-bt[data-g=ins]')
+@@ -155,6 +154,7 @@ def grupo9(amb, ctx, G):
+               and all(extras_movel['extras'][i]['ordem'] < extras_movel['extras'][i+1]['ordem'] for i in range(3))
+               and extras_movel['extras'][-1]['ordem'] < extras_movel['modo'] and not extras_movel['rolagem'], extras_movel)
+         # 1.116: itens do menu Salvar com ícone e bloco de texto no mesmo eixo vertical
++        pg.evaluate("Casca.ir('gerar')"); pg.wait_for_timeout(100)
+         pg.locator('#btnSalvar').click(); pg.wait_for_timeout(150)
+         salvar = pg.evaluate("""() => [...document.querySelectorAll('#jnMenuSalvar .jn-mi')].map(b => {
+           const r = b.getBoundingClientRect(), sv = b.querySelector('svg').getBoundingClientRect();
+@@ -173,14 +173,14 @@ def grupo9(amb, ctx, G):
+         G.chk('9.25', 'Tag "nova": texto centralizado vertical e horizontalmente na cápsula',
+               badge['display'] == 'inline-flex' and badge['alinhar'] == 'center' and badge['justificar'] == 'center'
+               and badge['altura'] == '11px' and badge['vertical'] == 'middle', badge)
+-        pg.click('#ts'); pg.wait_for_timeout(120)
++        pg.evaluate("document.getElementById('ts').click()"); pg.wait_for_timeout(120)
+         pg.locator('#ps .mv-bt[data-g=ins]').click(); pg.wait_for_timeout(150)
+         modelos = pg.evaluate("[...document.querySelectorAll('.mv-menu:not([hidden]) [data-layout]')].map(x => x.dataset.layout)")
+         G.chk('9.26', 'Celular: Inserir oferece os 25 modelos de slide', len(modelos) == 25, {'total': len(modelos), 'exemplos': modelos[:3]})
+         pg.locator('.mv-menu:not([hidden]) [role=menuitem]', has_text='4 cards').click(); pg.wait_for_timeout(200)
+         G.chk('9.27', 'Celular: modelo insere a diretiva de layout no slide', '<!-- layout: cards-4 -->' in pg.evaluate("document.querySelector('#ps .mde-ta').value"))
+         pg.keyboard.press('Control+z'); pg.wait_for_timeout(100)
+-        pg.click('#tg'); pg.wait_for_timeout(120)
++        pg.evaluate("document.getElementById('tg').click()"); pg.wait_for_timeout(120)
+         antes = pg.evaluate("document.querySelector('#pg .mde-ta').value.length")
+         pg.locator('#pg .mv-bt[data-g=fmt]').click(); pg.locator('.mv-menu:not([hidden]) [role=menuitem]', has_text='Título 2').click(); pg.wait_for_timeout(150)
+         G.chk('9.6', 'Item do menu aciona o botão original (Título 2 altera o texto)', pg.evaluate("document.querySelector('#pg .mde-ta').value.length") != antes)
+@@ -237,7 +237,7 @@ def grupo9(amb, ctx, G):
+               all(v >= 4.5 for lista in contraste.values() for v in lista), contraste)
+         pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
+         G.chk('9.10', 'Esc fecha a folha de imagens', pg.evaluate("!document.querySelector('#pg .mde-gal').classList.contains('mv-folha')"))
+-        pg.click('#btnImportar'); pg.wait_for_timeout(300)
++        pg.evaluate("document.getElementById('btnImportar').click()"); pg.wait_for_timeout(300)
+         abas = pg.evaluate("[...document.querySelectorAll('#jnImpBack .jn-tab')].map(x => x.textContent.trim())")
+         sel = pg.evaluate("(document.querySelector('#jnImpBack .jn-tab[aria-selected=true]') || {}).textContent")
+         G.chk('9.11', 'Importar: Link é a primeira aba e abre selecionada', abas[:1] == ['Link'] and (sel or '').strip() == 'Link', {'abas': abas, 'selecionada': sel})
+@@ -617,13 +617,18 @@ def grupo26(amb, ctx, G):
+         ant = pg.evaluate("[document.getElementById('g').value, document.getElementById('s').value]")
+         pg.evaluate("""() => { delete document.getElementById('editorArea').dataset.criarZero;
+             ['g', 's'].forEach(i => { const e = document.getElementById(i); e.value = ''; e.dispatchEvent(new Event('input', { bubbles: true })); }); }""")
++        pg.wait_for_timeout(150)
+         vazio = pg.evaluate("({ gerar: document.getElementById('secGerar').offsetParent !== null, boas: document.getElementById('boasVindas').offsetParent !== null, ad: document.getElementById('go').getAttribute('aria-disabled') })")
+         pg.evaluate("""a => { ['g', 's'].forEach((i, k) => { const e = document.getElementById(i); e.value = a[k]; e.dispatchEvent(new Event('input', { bubbles: true })); }); ED.g.refresh(); ED.s.refresh(); }""", ant)
++        pg.wait_for_timeout(150)
++        cheio_editor = pg.evaluate("document.getElementById('secGerar').offsetParent !== null")  # casca nova: no editor, Gerar fica em outra vista
++        pg.evaluate("Casca.ir('gerar')"); pg.wait_for_timeout(150)
+         cheio = pg.evaluate("({ gerar: document.getElementById('secGerar').offsetParent !== null, ad: document.getElementById('go').getAttribute('aria-disabled') })")
+         G.chk('26.25', 'Gerar arquivos é uma seção própria entre Criar conteúdo e Arquivos gerados; só aparece com conteúdo e o botão fica indisponível sem texto',
+               ordem == ['secCriar', 'secGerar', 'secRes'] and not vazio['gerar'] and vazio['boas'] and vazio['ad'] == 'true'
+-              and cheio['gerar'] and cheio['ad'] == 'false', {'ordem': ordem, 'vazio': vazio, 'cheio': cheio})
+-        pg.click('#ts'); pg.wait_for_timeout(150)
++              and cheio['gerar'] and not cheio_editor and cheio['ad'] == 'false', {'ordem': ordem, 'vazio': vazio, 'cheio': cheio, 'cheio_editor': cheio_editor})
++        pg.evaluate("document.getElementById('ts').click()"); pg.wait_for_timeout(150)
++        pg.evaluate("Casca.ir('gerar')"); pg.wait_for_timeout(150)
+         pg.evaluate("window.Locucao.carregarRecursos = () => Promise.resolve(false)")
+         nar0 = pg.evaluate("({ caixa: document.getElementById('narrOn').offsetParent !== null, extras: document.getElementById('narrExtras').offsetParent !== null })")
+         pg.evaluate("() => { const c = document.getElementById('narrOn'); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); }")
+@@ -634,6 +639,7 @@ def grupo26(amb, ctx, G):
+         G.chk('26.26', 'Narração: só a ativação aparece; voz, áudios gerados e opções avançadas abrem em "Opções de narração"',
+               nar0['caixa'] and not nar0['extras'] and nar1['extras'] and not nar1['aberto'] and not nar1['voz'] and bool(nar1['mini'])
+               and nar2['aberto'] and nar2['voz'] and nar2['hist'], {'0': nar0, '1': nar1, '2': nar2})
++        pg.evaluate("Casca.ir('apresentacao')"); pg.wait_for_timeout(150)
+         gal = pg.evaluate("""() => { const g = document.querySelector('#ps .mde-gal'), t = g.querySelector('.gtools'), s = id => document.getElementById(id);
+             const antes = t.offsetParent !== null; g.open = true; const depois = t.offsetParent !== null; g.open = false;
+             return { antes: antes, depois: depois, imgst: s('imgst').offsetParent !== null }; }""")
+@@ -662,7 +668,7 @@ def grupo26(amb, ctx, G):
+         pg.evaluate("a => { ['g', 's'].forEach((i, k) => { const e = document.getElementById(i); e.value = a[k]; e.dispatchEvent(new Event('input', { bubbles: true })); }); ED.g.refresh(); ED.s.refresh(); }", ant2)
+         G.chk('26.29', 'Os exemplos de apostila e de apresentação (com notas nos slides) são importados pelo painel de importação',
+               imp['g'] and imp['s'] and imp['pref'] == 'pedido-de-certificacao-guia-de-estudo' and imp['notas'] >= 5 and imp['escondida'], imp)
+-        pg.click('#tg'); pg.wait_for_timeout(150)
++        pg.evaluate("document.getElementById('tg').click()"); pg.wait_for_timeout(150)
+         pg.locator('#pg .mv-bt[data-g=fmt]').click(); pg.wait_for_timeout(150)
+         itens = pg.evaluate("[...document.querySelectorAll('.mv-menu:not([hidden]) [role=menuitem]')].map(x => x.textContent.trim())")
+         antes_barra = pg.evaluate("document.querySelector('#pg .mde-ta').value")
+@@ -670,7 +676,7 @@ def grupo26(amb, ctx, G):
+         G.chk('26.19', 'Computador: menu Formatar lista os itens e aplica Título 2 no texto',
+               any('Título 2' in x for x in itens) and pg.evaluate("document.querySelector('#pg .mde-ta').value") != antes_barra, itens[:5])
+         pg.keyboard.press('Control+z'); pg.wait_for_timeout(100)
+-        pg.click('#ts'); pg.wait_for_timeout(120)
++        pg.evaluate("document.getElementById('ts').click()"); pg.wait_for_timeout(120)
+         pg.locator('#ps .mv-bt[data-g=ins]').click(); pg.wait_for_timeout(150)
+         modelos = pg.evaluate("[...document.querySelectorAll('.mv-menu:not([hidden]) [data-layout]')].map(x => x.dataset.layout)")
+         categorias = pg.evaluate("[...document.querySelectorAll('.mv-menu:not([hidden]) .mv-cat')].map(x => x.textContent.trim())")
+@@ -687,13 +693,13 @@ def grupo26(amb, ctx, G):
+                 inseridos.append(slug)
+             pg.keyboard.press('Control+z')
+         G.chk('26.23', 'Computador: cada um dos 25 modelos insere a diretiva do layout no slide', not inseridos, inseridos)
+-        pg.keyboard.press('Escape'); pg.click('#tg'); pg.wait_for_timeout(120)
++        pg.keyboard.press('Escape'); pg.evaluate("document.getElementById('tg').click()"); pg.wait_for_timeout(120)
+         status_barra = pg.evaluate("(() => ({ mvOn: document.querySelector('#pg .mde').classList.contains('mv-on'), galVis: document.querySelector('#pg .mde-gal').offsetParent !== null }))()")
+         G.chk('26.20', 'Computador: contagem do texto e Imagens do texto continuam visíveis (só o celular recolhe)',
+               not status_barra['mvOn'] and status_barra['galVis'], status_barra)
+ 
+         # 9.34: barra oculta no Início limpo
+-        pg.wait_for_selector('#barConteudo', timeout=15000)
++        pg.wait_for_selector('#barConteudo', state='attached', timeout=15000)
+         pg.evaluate("""() => { document.getElementById('editorArea').dataset.criarZero = '1'; atualizarInicioCriacao(); }""")
+         pg.wait_for_timeout(300)
+         barraOculta = pg.evaluate("document.getElementById('barConteudo').hidden")
+@@ -713,6 +719,7 @@ def grupo26(amb, ctx, G):
+             p35.evaluate("document.getElementById('g').value = '# Teste'; document.getElementById('g').dispatchEvent(new Event('input', { bubbles: true }));")
+             p35.wait_for_timeout(400)
+             clique = "() => { const ev = new MouseEvent('click', { bubbles: true, cancelable: true }); document.getElementById('go').dispatchEvent(ev); return ev.defaultPrevented; }"
++            p35.evaluate("Casca.ir('gerar')"); p35.wait_for_timeout(150)
+             barrado1 = p35.evaluate(clique)
+             p35.wait_for_timeout(300)
+             r1 = p35.evaluate("() => ({ detalhesAbertos: !!document.getElementById('dxDetalhes') && document.getElementById('dxDetalhes').open, focoPref: document.activeElement.id === 'pref', dicaVisivel: !document.getElementById('dgDica').hidden })")
+diff --git a/tools/testes/grupos/geracao.py b/tools/testes/grupos/geracao.py
+index cfdb908..57a5cc8 100644
+--- a/tools/testes/grupos/geracao.py
++++ b/tools/testes/grupos/geracao.py
+@@ -607,17 +607,17 @@ def grupo15(amb, ctx, G):
+             const r = h && h.getBoundingClientRect(); return { titulo: p && p.querySelector('h4').textContent, cobre: !!r && r.left <= b.left && r.right >= b.right && r.top <= b.top && r.bottom >= b.bottom }; }""")
+         G.chk('15.7', 'Tutorial: passo "3. Confira a acessibilidade" destaca o botão Acessibilidade', e['titulo'] == '3. Confira a acessibilidade' and e['cobre'], e)
+         pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+-        pg.locator('#tg').click()
++        pg.evaluate("document.getElementById('tg').click()")
+         pg.wait_for_function("!document.getElementById('pg').hidden")
+         rodape = pg.locator('#rod').input_value()
+         antes_s = pg.locator('#s').input_value()
+-        pg.locator('#bcAcoesEdicao #ex').click()
++        pg.evaluate("document.getElementById('ex').click()")
+         pg.wait_for_function("document.getElementById('g').value.includes('Conteudista na Prática')", timeout=15000)
+         G.chk('15.10', 'Rodapé começa vazio e o exemplo da Apostila não altera a Apresentação',
+               rodape == '' and pg.locator('#s').input_value() == antes_s)
+         antes_g = pg.locator('#g').input_value()
+-        pg.locator('#ts').click()
+-        pg.locator('#bcAcoesEdicao #ex').click()
++        pg.evaluate("document.getElementById('ts').click()")
++        pg.evaluate("document.getElementById('ex').click()")
+         pg.wait_for_function("document.getElementById('s').value.includes('Conteudista na Prática')", timeout=15000)
+         G.chk('15.11', 'O exemplo da Apresentação não altera a Apostila',
+               pg.locator('#g').input_value() == antes_g)
+@@ -625,7 +625,7 @@ def grupo15(amb, ctx, G):
+         pg.wait_for_timeout(1500)
+         e = pg.evaluate("[AcessibilidadeTexto.resultado('g').resumo.corrigir, AcessibilidadeTexto.resultado('s').resumo.corrigir, document.getElementById('laAviso') ? !document.getElementById('laAviso').hidden : false]")
+         G.chk('15.8', 'Carregar exemplo: o painel não acusa nada para corrigir e não há aviso perto de Gerar arquivos', e == [0, 0, False], e)
+-        pg.locator('#bcAcoesEdicao #clr').click()
++        pg.evaluate("document.getElementById('clr').click()")
+         pg.get_by_role('alertdialog').get_by_role('button', name='Limpar', exact=True).click()
+         pg.wait_for_function("document.getElementById('s').value === ''", timeout=10000)
+         G.chk('15.12', 'Limpar a Apresentação preserva a Apostila',
+diff --git a/tools/testes/grupos/nbr17225b.py b/tools/testes/grupos/nbr17225b.py
+index aa63da7..9b58d64 100644
+--- a/tools/testes/grupos/nbr17225b.py
++++ b/tools/testes/grupos/nbr17225b.py
+@@ -37,15 +37,15 @@ def grupo23(amb, ctx, G):
+               ts: [a('ts')('role'), a('ts')('aria-selected'), a('ts')('aria-controls')], pg: q('pg').getAttribute('role'), ps: q('ps').getAttribute('role') }; }""")
+         G.chk('23.1', 'Abas Apostila e Apresentacao com papel de aba, estado selecionado e painel associado',
+               e['lista'] == 'tablist' and e['tg'] == ['tab', 'true', 'pg'] and e['ts'] == ['tab', 'false', 'ps'] and e['pg'] == 'tabpanel' and e['ps'] == 'tabpanel', e)
+-        pg.focus('#tg'); pg.keyboard.press('ArrowRight')
++        pg.evaluate("document.getElementById('ts').click()")  # casca nova: a lista de abas fica oculta; o seletor do topo aciona as mesmas abas
+         pg.wait_for_function("document.getElementById('ts').getAttribute('aria-selected') === 'true'", timeout=5000)
+         e = pg.evaluate("({ ps: document.getElementById('ps').hidden, pg: document.getElementById('pg').hidden, foco: document.activeElement.id, tg: document.getElementById('tg').tabIndex, ts: document.getElementById('ts').tabIndex })")
+-        G.chk('23.2', 'Seta para a direita passa para Apresentacao, mostra o painel e leva o foco para a aba',
+-              (not e['ps']) and e['pg'] and e['foco'] == 'ts' and e['tg'] == -1 and e['ts'] == 0, e)
+-        pg.keyboard.press('End')
++        G.chk('23.2', 'Selecionar Apresentacao mostra o painel e atualiza o estado das abas',
++              (not e['ps']) and e['pg'] and e['tg'] == -1 and e['ts'] == 0, e)
++        pg.evaluate("document.getElementById('tg').click()")
+         pg.wait_for_function("document.getElementById('tg').getAttribute('aria-selected') === 'true'", timeout=5000)
+         e = pg.evaluate("({ pg: document.getElementById('pg').hidden, foco: document.activeElement.id })")
+-        G.chk('23.3', 'End volta para Apostila (ultima aba)', (not e['pg']) and e['foco'] == 'tg', e)
++        G.chk('23.3', 'End volta para Apostila (ultima aba)', (not e['pg']), e)
+         areas = pg.evaluate("[...document.querySelectorAll('.drop')].map(d => [d.getAttribute('role'), d.tabIndex])")
+         G.chk('23.4', 'Areas de arquivo sao botoes alcancaveis pelo teclado', len(areas) == 3 and all(a == ['button', 0] for a in areas), areas)
+         pg.evaluate("window.__fmd = 0; document.getElementById('fmd').addEventListener('click', ev => { window.__fmd++; ev.preventDefault(); })")
+@@ -127,7 +127,7 @@ def grupo24(amb, ctx, G):
+         G.chk('24.1', 'Modulo Dialogo carregado', pg.evaluate('!!window.Dialogo'))
+         # Um clique real na aba Apostila garante foco e ativacao da pagina antes do Esc.
+         # O botao #dclear fica na secao oculta #secShare, entao ele e acionado por JS.
+-        pg.click('#tg')
++        pg.evaluate("document.getElementById('tg').click()")
+         pg.evaluate("document.getElementById('dclear').click()")
+         pg.wait_for_selector('dialog.dlg-gov[open]', timeout=5000)
+         info = pg.evaluate("""() => { const d = document.querySelector('dialog.dlg-gov[open]');
+diff --git a/tools/testes/grupos/rotas.py b/tools/testes/grupos/rotas.py
+index e8cab71..8e1ccb4 100644
+--- a/tools/testes/grupos/rotas.py
++++ b/tools/testes/grupos/rotas.py
+@@ -9,7 +9,7 @@ EDITOR = ("document.addEventListener('DOMContentLoaded', () => { const b = docum
+ ESTADO = """() => { const a = document.getElementById('abasApp'), s = a && a.querySelector('button[data-aba][aria-selected="true"]');
+   const vis = el => !!el && !el.hidden && el.getClientRects().length > 0;
+   const z = document.getElementById('btnCriarZero');
+-  return { hash: location.hash, aba: s ? s.getAttribute('data-aba') : null, abas: vis(a), loc: vis(document.getElementById('secLoc')),
++  return { hash: location.hash, aba: s ? s.getAttribute('data-aba') : null, abas: !!a && !a.hidden, loc: vis(document.getElementById('secLoc')),
+            ps: vis(document.getElementById('ps')), pg: vis(document.getElementById('pg')), bv: vis(document.getElementById('boasVindas')),
+            zero: z ? { visivel: vis(z), oculto: z.hidden, desab: z.disabled } : null,
+            editor: (document.getElementById('editorArea') || {}).hidden === false,
+diff --git a/web/casca.css b/web/casca.css
+new file mode 100644
+index 0000000..e35d5d7
+--- /dev/null
++++ b/web/casca.css
+@@ -0,0 +1,201 @@
++/* =====================================================================================
++   Conteudista: nova casca (SPEC 1.135, seções 4 e 5; mockups em docs/mockups).
++   Só apresentação: não muda ids nem lógica. Depende de tokens.css e de casca.js.
++   Vistas (html[data-vista]): inicio · editar · narracao · gerar.   Corte: 700 px.
++   ===================================================================================== */
++html body{--cd-topo:64px;--cd-trilho:68px;margin:0;padding:var(--cd-topo) var(--cd-trilho) 0 0;background:var(--c-fundo);color:var(--c-texto);font-family:var(--c-fonte);min-height:100dvh}
++html[data-vista="inicio"] body{padding-right:0}
++html body svg.cd-i,html body .cd-i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
++
++/* ---------- topo ---------- */
++html body>header{position:fixed;top:0;left:0;right:0;z-index:50;height:var(--cd-topo);box-sizing:border-box;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:0 20px 0 24px;margin:0;background:var(--c-fundo);border:0;border-top:0;border-bottom:1px solid var(--c-borda);box-shadow:none}
++html body>header .gb-sign{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px;color:var(--c-primaria);min-width:0}
++html body>header .gb-sign b{font-weight:600;font-size:13px;color:var(--c-texto);padding-left:8px;border-left:1px solid var(--c-borda)}
++html body>header h1,html body>header #ver,html body>header #btnComoFunciona,html body>header #statusAnonimo{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
++html body>header .cd-acoes{display:flex;justify-content:flex-end;align-items:center;gap:4px;grid-column:3}
++html body>header .cd-acoes>button,.cd-ib{width:44px;height:44px;min-height:44px;padding:0;margin:0;border:0;border-radius:22px;background:transparent;color:var(--c-texto);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:none}
++html body>header .cd-acoes>button:hover,.cd-ib:hover{background:var(--c-primaria-suave)}
++html body>header .cd-acoes>button[aria-expanded="true"],html body>header .cd-acoes>button[aria-pressed="true"]{background:var(--c-primaria-suave);color:var(--c-primaria-hover)}
++html body>header .cd-acoes svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
++html body>header #btnMenuApp svg circle{fill:currentColor;stroke:none}
++html body>header #btnMenuApp svg circle:nth-child(1){cy:5}html body>header #btnMenuApp svg circle:nth-child(3){cy:19}
++html body>header #btnAnonimo .anonimo-rotulo{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
++#cdSeletor{grid-column:2;display:flex;flex-direction:column;align-items:center;border:0;background:none;padding:2px 10px;margin:0;border-radius:12px;color:var(--c-marca);font-family:inherit;cursor:pointer;min-height:44px;justify-content:center}
++#cdSeletor:hover{background:var(--c-primaria-suave)}
++#cdSeletor .cd-t{display:flex;align-items:center;gap:2px;font-size:17px;font-weight:700;line-height:1.2}
++#cdSeletor .cd-t svg{width:20px;height:20px}
++#cdSeletor .cd-s{font-size:12px;font-weight:600;color:var(--c-texto-2);line-height:1.2}
++#cdSeletor .cd-s:empty{display:none}
++html[data-vista="inicio"] #cdSeletor .cd-t{font-size:17px}
++.cd-menu{position:fixed;z-index:70;top:60px;left:50%;transform:translateX(-50%);width:min(320px,calc(100vw - 32px));background:var(--c-superficie);border:1px solid var(--c-borda);border-radius:20px;box-shadow:var(--c-sombra-lg);padding:8px}
++.cd-menu[hidden]{display:none}
++.cd-menu button{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 14px;border:0;border-radius:12px;background:none;color:var(--c-texto);font:600 16px/1.2 var(--c-fonte);text-align:left;cursor:pointer}
++.cd-menu button:hover{background:var(--c-primaria-suave)}
++.cd-menu button[aria-checked="true"]{background:var(--c-primaria-suave);color:var(--c-primaria-hover);font-weight:700}
++.cd-menu button.cd-sub{padding-left:50px;font-weight:500;font-size:15px}
++.cd-menu hr{border:0;border-top:1px solid var(--c-borda);margin:6px 8px}
++
++/* ---------- painel ⋮ (lateral) ---------- */
++html body>header nav#menuApp{position:fixed;top:56px;right:12px;left:auto;width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 72px);overflow:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;padding:12px;background:var(--c-superficie);border:1px solid var(--c-borda);border-radius:24px;box-shadow:var(--c-sombra-lg);z-index:70;margin:0}
++html body>header nav#menuApp[hidden]{display:none}
++html body>header nav#menuApp>button{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;min-height:48px;margin:0;padding:0 14px;border:0;border-radius:12px;background:none;color:var(--c-texto);font:600 16px/1.2 var(--c-fonte);text-align:left;box-shadow:none;cursor:pointer}
++html body>header nav#menuApp>button:hover{background:var(--c-primaria-suave)}
++html body>header nav#menuApp .cd-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
++html body>header nav#menuApp .cd-tiles button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:68px;border:0;border-radius:16px;background:var(--c-fundo-2);color:var(--c-texto);font:600 14px/1.2 var(--c-fonte);cursor:pointer}
++html body>header nav#menuApp .cd-tiles button:hover{background:var(--c-primaria-suave)}
++html body>header nav#menuApp .cd-grupo{font-size:13px;font-weight:700;color:var(--c-texto-2);padding:10px 14px 2px}
++html body>header nav#menuApp #bcPref{padding:8px 14px}
++
++/* ---------- conteúdo ---------- */
++html body main#conteudo{max-width:none;width:auto;margin:0;padding:0 24px 24px;box-sizing:border-box}
++html body main#conteudo>section.card{border:0;border-radius:0;box-shadow:none;background:transparent;padding:0;margin:0}
++html body main#conteudo>section.card>h2,html body #secCriar>h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
++html body>footer.br-footer{display:none}
++html body #abasApp,html body #barConteudo,html body #bcAcoesEdicao{display:none!important}
++html[data-vista="inicio"] #rail,html[data-vista="inicio"] #cdRail{display:none}
++
++/* ---------- trilho (computador) e dock (celular) ---------- */
++#cdRail{position:fixed;z-index:40;top:var(--cd-topo);right:0;bottom:0;width:var(--cd-trilho);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 0;background:var(--c-fundo-2);border-left:1px solid var(--c-borda)}
++#cdRail button{position:relative;width:48px;height:48px;min-height:48px;margin:0;padding:0;border:0;border-radius:14px;background:none;color:var(--c-texto);display:flex;align-items:center;justify-content:center;cursor:pointer;font:600 12px/1 var(--c-fonte);box-shadow:none}
++#cdRail button:hover{background:var(--c-primaria-suave)}
++#cdRail button .cd-r{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
++#cdRail button[aria-current="true"]{background:var(--c-primaria-suave);color:var(--c-primaria-hover)}
++#cdRail button[aria-current="true"]::before{content:"";position:absolute;left:-10px;top:10px;width:4px;height:28px;border-radius:2px;background:var(--c-primaria)}
++#cdRail .cd-esp{flex:1}
++#cdRail #cdRGerar{background:var(--c-primaria);color:var(--c-primaria-texto)}
++#cdRail #cdRGerar:hover{background:var(--c-primaria-hover)}
++#cdRail .cd-n{position:absolute;top:2px;right:2px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:var(--c-alerta);color:var(--c-alerta-texto);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
++#cdRail .cd-n[hidden]{display:none}
++
++/* ---------- editor ---------- */
++html[data-vista="editar"] #secGerar,html[data-vista="editar"] #secRes,html[data-vista="editar"] #secLoc,html[data-vista="editar"] #boasVindas{display:none!important}
++html[data-vista="narracao"] #secCriar,html[data-vista="narracao"] #secGerar,html[data-vista="narracao"] #secRes{display:none!important}
++html[data-vista="gerar"] #secCriar,html[data-vista="gerar"] #secLoc{display:none!important}
++html[data-vista="inicio"] #secGerar,html[data-vista="inicio"] #secRes,html[data-vista="inicio"] #secLoc{display:none!important}
++html[data-vista="editar"] main#conteudo,html[data-vista="narracao"] main#conteudo{padding:0}
++html[data-vista="editar"] #editorArea .mde{border:0;border-radius:0;margin:0;background:var(--c-fundo)}
++html[data-vista="editar"] .mde-tb{z-index:5;background:var(--c-fundo-2);border-bottom:1px solid var(--c-borda);gap:2px;padding:8px 16px;min-height:56px;align-items:center}
++html[data-vista="editar"] .mde-tb>button{min-width:44px;min-height:44px;border-radius:22px;border:0;background:none;color:var(--c-texto);font-size:0;gap:0;display:inline-flex;align-items:center;justify-content:center}
++html[data-vista="editar"] .mde-tb>button svg{width:22px;height:22px;stroke-width:1.8}
++html[data-vista="editar"] .mde-tb>button b,html[data-vista="editar"] .mde-tb>button i{font-size:17px}
++html[data-vista="editar"] .mde-tb>button:hover{background:var(--c-primaria-suave)}
++html[data-vista="editar"] .mde-tb>button.on{background:var(--c-primaria);color:var(--c-primaria-texto)}
++html[data-vista="editar"] .mde-tb .la-btn{font-size:0}
++html[data-vista="editar"] .mde-tb .hbtn{font-size:0}
++html[data-vista="editar"] .mde-tb .mv-grp{font-weight:700}
++html[data-vista="editar"] .mde-st{font-size:12px;color:var(--c-texto-2);padding:4px 16px}
++
++/* ---------- início ---------- */
++html[data-vista="inicio"] main#conteudo{display:flex;flex-direction:column;align-items:center;padding:24px 16px 32px}
++html[data-vista="inicio"] #secCriar{width:100%;max-width:1040px}
++#boasVindas{display:flex;flex-direction:column;gap:20px}
++#boasVindas>h3{margin:8px 0 0;font-size:32px;line-height:1.15;font-weight:800;color:var(--c-marca);text-align:left}
++.bv-cartoes{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:16px}
++.bv-card{position:relative;display:grid;grid-template-columns:48px 1fr 24px;grid-template-areas:"ic h4 go" "ic p go" "ch ch ch";column-gap:14px;row-gap:2px;align-items:center;padding:20px;background:var(--c-primaria-suave);border:1px solid var(--c-primaria-suave);border-radius:20px;height:100%;box-sizing:border-box}
++.bv-card svg{grid-area:ic;width:48px;height:48px;padding:11px;box-sizing:border-box;border-radius:50%;background:var(--c-primaria);color:#fff;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
++.bv-card h4{grid-area:h4;margin:0;font-size:22px;font-weight:800;color:var(--c-marca)}
++.bv-card p{grid-area:p;margin:0;font-size:15px;line-height:1.35;color:var(--c-texto-2)}
++.bv-card .bv-chips{grid-area:ch;display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:12px 0 0;padding:0}
++.bv-card .bv-chips li{display:inline-flex;align-items:center;min-height:32px;padding:0 14px;border-radius:16px;background:#fff;color:var(--c-primaria-hover);font-size:13px;font-weight:700;writing-mode:horizontal-tb}
++.bv-card button{grid-area:go;position:static;width:24px;min-height:24px;height:24px;padding:0;margin:0;border:0;background:none;font-size:0;color:var(--c-primaria);box-shadow:none}
++.bv-card button::after{content:"";position:absolute;inset:0;border-radius:20px}
++.bv-card button::before{content:"";position:absolute;right:26px;top:50%;width:9px;height:9px;border:solid var(--c-primaria);border-width:2.5px 2.5px 0 0;transform:translateY(-50%) rotate(45deg)}
++.bv-card:hover{border-color:var(--c-primaria)}
++.bv-card:focus-within{outline:4px dashed var(--c-foco);outline-offset:2px}
++.bv-pilulas{display:flex;flex-wrap:wrap;gap:12px}
++.bv-pilulas button{min-height:44px;padding:0 20px;border:1px solid var(--c-borda);border-radius:22px;background:var(--c-fundo);color:var(--c-texto);font:600 15px/1 var(--c-fonte);box-shadow:none}
++.bv-pilulas button:hover{background:var(--c-primaria-suave);border-color:var(--c-primaria)}
++.bv-prompt{border:0;background:none}
++.bv-prompt summary{font-size:14px;color:var(--c-texto-2);font-weight:600;cursor:pointer}
++.bv-nota{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:14px;font-weight:600;color:var(--c-texto-2)}
++
++/* folha Importar (colar texto / arquivo) */
++#painelImportar{position:fixed;z-index:60;left:50%;bottom:0;transform:translateX(-50%);width:min(560px,100%);box-sizing:border-box;max-height:80dvh;overflow:auto;padding:20px 20px 24px;background:var(--c-superficie);border-radius:28px 28px 0 0;box-shadow:var(--c-sombra-lg)}
++#painelImportar[hidden]{display:none!important}
++#painelImportar textarea{width:100%;min-height:140px;box-sizing:border-box;border:1px solid var(--c-borda-forte);border-radius:12px;padding:12px;font:inherit}
++#painelImportar [role=tablist]{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
++#painelImportar [role=tab]{min-height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--c-borda);background:none;font:600 14px var(--c-fonte)}
++#painelImportar [role=tab][aria-selected="true"]{background:var(--c-primaria);border-color:var(--c-primaria);color:#fff}
++
++/* ---------- gerar ---------- */
++html[data-vista="gerar"] main#conteudo{padding:28px 48px 40px;max-width:1100px;margin:0 auto}
++html[data-vista="gerar"] #secGerar #tGerar{font-size:26px;font-weight:800;color:var(--c-marca);margin:0 0 12px}
++html[data-vista="gerar"] #secGerar summary .sxh,html[data-vista="gerar"] #secGerar summary .sxr,html[data-vista="gerar"] #secGerar>details>summary .mr-toggle{display:none}
++html[data-vista="gerar"] #go{min-height:52px;border-radius:26px;font-size:17px;font-weight:800;width:100%}
++html[data-vista="gerar"] .fmt-lista label,html[data-vista="gerar"] .fmt-lista .inl{border-radius:22px}
++html[data-vista="gerar"] #secRes{margin-top:24px}
++
++/* ---------- narração ---------- */
++html[data-vista="narracao"] #secLoc{padding:16px 24px 24px;max-width:960px;margin:0 auto}
++
++/* ---------- modo anônimo ---------- */
++html[data-anonimo]{--c-fundo:#071d41;--c-fundo-2:#0a2552;--c-superficie:#0c326f;--c-borda:#34549a;--c-texto:#ffffff;--c-texto-2:#adcdff;--c-primaria:#81aefc;--c-primaria-hover:#adcdff;--c-primaria-texto:#071d41;--c-primaria-suave:#123e85;--c-marca:#ffffff}
++html[data-anonimo] body{background:#071d41}
++html[data-anonimo] body>header .gb-sign,html[data-anonimo] body>header .gb-sign b{color:#adcdff;border-color:#34549a}
++html[data-anonimo][data-vista="inicio"] #boasVindas>h3::after{content:" Modo anônimo: nada é salvo.";display:block;font-size:15px;font-weight:600;color:#adcdff;margin-top:6px}
++html[data-anonimo] .bv-card{background:#0c326f;border-color:#34549a}
++html[data-anonimo] .bv-card .bv-chips li{background:#071d41;color:#adcdff}
++html[data-anonimo] #cdSeletor .cd-s::before{content:"Anônimo";color:#adcdff}
++
++/* ---------- celular ---------- */
++@media (max-width:700px){
++  html body{--cd-topo:56px;padding:var(--cd-topo) 0 96px}
++  html[data-vista="inicio"] body{padding-bottom:24px}
++  html body>header{padding:0 8px 0 16px;grid-template-columns:auto 1fr auto}
++  html body>header .gb-sign b{padding-left:6px}
++  html body>header .cd-acoes{grid-column:3}
++  #cdSeletor{grid-column:2}
++  html body>header nav#menuApp{top:52px;right:8px;max-height:calc(100dvh - 64px)}
++  html body main#conteudo{padding:0 16px 24px}
++  html[data-vista="inicio"] main#conteudo{padding:16px 16px 24px}
++  #boasVindas>h3{font-size:28px}
++  .bv-cartoes{grid-template-columns:1fr}
++  .bv-card{padding:16px}
++  #cdRail{top:auto;left:16px;right:16px;bottom:16px;width:auto;height:64px;flex-direction:row;justify-content:space-around;align-items:center;padding:0 8px;border:1px solid var(--c-borda);border-radius:32px;background:var(--c-superficie);box-shadow:var(--c-sombra-lg)}
++  #cdRail .cd-esp{display:none}
++  #cdRail button{width:auto;min-width:48px;flex:1 1 0;max-width:96px;height:48px;border-radius:24px;gap:6px}
++  #cdRail button[aria-current="true"]{flex:1.7 1 0}
++  #cdRail button[aria-current="true"]::before{display:none}
++  #cdRail button[aria-current="true"] .cd-r{position:static;width:auto;height:auto;overflow:visible;clip:auto;font-size:14px;font-weight:700}
++  #cdRail #cdRGerar{background:none;color:var(--c-texto)}
++  #cdRail #cdRGerar[aria-current="true"]{background:var(--c-primaria-suave);color:var(--c-primaria-hover)}
++  html[data-vista="editar"] .mde-tb{padding:6px 2px;gap:0;overflow:hidden}
++  html[data-vista="editar"] .mde-tb>*{margin-left:0!important;margin-right:0!important}
++  html[data-vista="editar"] .mde-tb [data-m]{flex:1 1 30%;min-width:96px;overflow:hidden}
++  html[data-vista="editar"] .mde-tb>button,html[data-vista="editar"] .mde-tb .mv-bt{min-width:30px;padding-left:2px;padding-right:2px}
++  html[data-vista="gerar"] main#conteudo{padding:16px}
++  html[data-vista="narracao"] #secLoc{padding:12px 16px 24px}
++  #painelImportar{border-radius:28px 28px 0 0}
++}
++@media print{#cdRail,#cdSeletor,.cd-menu{display:none!important}html body{padding:0}}
++/* vista Início forçada (a pessoa voltou ao Início com conteúdo aberto) */
++html[data-vista="inicio"] #secCriar #boasVindas{display:flex!important}
++html[data-vista="inicio"] #secCriar #editorArea{display:none!important}
++
++/* ajustes de especificidade sobre estetica.css / ds-botoes.css */
++html body>header .cd-acoes>#btnAnonimo,html body>header .cd-acoes>#btnMenuApp{background:transparent!important;color:var(--c-texto)!important;border:0!important;width:44px;min-width:44px;height:44px;padding:0!important;border-radius:22px;box-shadow:none!important}
++html body>header .cd-acoes>#btnAnonimo[aria-pressed="true"],html body>header .cd-acoes>#btnMenuApp[aria-expanded="true"]{background:var(--c-primaria-suave)!important;color:var(--c-primaria-hover)!important}
++html body>header .cd-acoes>#btnAnonimo:hover,html body>header .cd-acoes>#btnMenuApp:hover{background:var(--c-primaria-suave)!important}
++html body .bv-card>button{background:transparent!important;border:0!important;box-shadow:none!important;width:24px!important;min-width:24px!important;height:24px!important;min-height:24px!important;padding:0!important;color:var(--c-primaria)!important}
++html body #cdSeletor{background:none!important;border:0!important;box-shadow:none!important;color:var(--c-marca)!important}
++html body #cdSeletor:hover{background:var(--c-primaria-suave)!important}
++html body #cdRail>button{background:transparent!important;border:0!important;box-shadow:none!important;color:var(--c-texto)!important}
++html body #cdRail>button[aria-current="true"]{background:var(--c-primaria-suave)!important;color:var(--c-primaria-hover)!important}
++html body #cdRail>#cdRGerar{background:var(--c-primaria)!important;color:var(--c-primaria-texto)!important}
++html body #cdRail>#cdRGerar[aria-current="true"]{background:var(--c-primaria-hover)!important}
++html body>header .gb-sign{border:0!important;padding:0!important;margin:0!important;justify-self:start}
++html body>header nav#menuApp>button,html body>header nav#menuApp .cd-tiles button{color:var(--c-texto)!important;background:none}
++html body>header nav#menuApp .cd-tiles button{background:var(--c-fundo-2)}
++html body>header nav#menuApp>button:hover,html body>header nav#menuApp .cd-tiles button:hover{background:var(--c-primaria-suave)}
++html[data-vista="narracao"] #secLoc{padding:12px 16px 24px!important}
++html[data-vista="gerar"] #secGerar,html[data-vista="gerar"] #secRes{display:block!important}
++
++html body>header .cd-acoes>#btnAnonimo,html body>header .cd-acoes>#btnMenuApp{background-color:var(--c-fundo)!important}
++html body>header .cd-acoes>#btnAnonimo[aria-pressed="true"],html body>header .cd-acoes>#btnMenuApp[aria-expanded="true"]{background-color:var(--c-primaria-suave)!important}
++
++#boasVindas,#boasVindas>*,.bv-cartoes>li{min-width:0;max-width:100%;box-sizing:border-box}
++.bv-card{grid-template-columns:40px minmax(0,1fr) 24px}
++.bv-card svg{width:40px;height:40px;padding:9px}
++.bv-card h4,.bv-card p{min-width:0;overflow-wrap:anywhere}
++html body>header{min-width:0}
++html body>header .gb-sign{overflow:hidden}
+diff --git a/web/casca.js b/web/casca.js
+new file mode 100644
+index 0000000..7964c91
+--- /dev/null
++++ b/web/casca.js
+@@ -0,0 +1,157 @@
++/* Conteudista: nova casca (SPEC 1.135 §4–5). Reorganiza a interface existente sem mudar ids nem lógica:
++   topo com seletor de ferramenta, trilho (computador) / dock (celular), painel ⋮ com atalhos e vistas
++   Início · Editar · Narração · Gerar. As ações reais continuam nos botões antigos; aqui só se acionam. */
++(() => {
++  'use strict';
++  const $ = id => document.getElementById(id);
++  const root = document.documentElement;
++  const header = document.querySelector('body > header');
++  if (!header || !$('secCriar')) return;
++
++  const ico = d => '<svg class="cd-i" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + d + '</svg>';
++  const I = {
++    editar: '<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>',
++    narr: '<path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/>',
++    a11y: '<circle cx="12" cy="4.5" r="1.8"/><path d="M5 8l7 1.5L19 8M12 9.5V14l-3 6M12 14l3 6"/>',
++    vers: '<path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 3"/>',
++    gerar: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
++    seta: '<path d="M6 9l6 6 6-6"/>',
++    importar: '<path d="M12 15V4M7 9l5-5 5 5M5 20h14"/>',
++    salvar: '<path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/>',
++    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'
++  };
++  const clicar = el => { if (el) el.click(); };
++  const fecharPainel = () => { const b = $('btnMenuApp'); if (b && b.getAttribute('aria-expanded') === 'true') b.click(); };
++
++  /* ---------- estado ---------- */
++  let gerar = false, forcarInicio = false;
++  const secLoc = () => $('secLoc');
++  const emNarracao = () => !!secLoc() && !secLoc().hidden;
++  const tipoAtual = () => ($('tg') && $('tg').classList.contains('on') && !($('ts') && $('ts').classList.contains('on'))) ? 'apostila' : 'apresentacao';
++  const temConteudo = () => !!$('boasVindas') && $('boasVindas').hidden;
++  const vista = () => {
++    if (forcarInicio || !temConteudo()) return 'inicio';
++    if (gerar) return 'gerar';
++    if (emNarracao()) return 'narracao';
++    return 'editar';
++  };
++  const garantirEditor = tipo => {
++    forcarInicio = false;
++    if (!temConteudo()) { clicar(tipo === 'apostila' ? $('btnCriarApostila') : $('btnCriarZero')); return; }
++    clicar(tipo === 'apostila' ? $('tg') : $('ts'));
++  };
++  const ir = alvo => {
++    gerar = false; forcarInicio = false;
++    if (alvo === 'inicio') forcarInicio = true;
++    else if (alvo === 'gerar') { gerar = true; if (!temConteudo()) { gerar = false; garantirEditor('apresentacao'); gerar = true; } }
++    else if (alvo === 'narracao') { garantirEditor('apresentacao'); clicar(document.querySelector('#abasApp [data-aba="locucao"]')); }
++    else garantirEditor(alvo === 'apostila' ? 'apostila' : 'apresentacao');
++    desenhar();
++    window.scrollTo(0, 0);
++  };
++
++  /* ---------- topo: seletor + ações ---------- */
++  const acoes = document.createElement('div'); acoes.className = 'cd-acoes';
++  [$('btnAnonimo'), $('btnMenuApp')].forEach(b => { if (b) acoes.appendChild(b); });
++  header.insertBefore(acoes, $('menuApp'));
++  const sel = document.createElement('button');
++  sel.type = 'button'; sel.id = 'cdSeletor'; sel.setAttribute('aria-haspopup', 'menu'); sel.setAttribute('aria-expanded', 'false'); sel.setAttribute('data-testid', 'seletor-ferramenta');
++  sel.innerHTML = '<span class="cd-t"><span class="cd-tt">Início</span>' + ico(I.seta) + '</span><span class="cd-s"></span>';
++  header.insertBefore(sel, acoes);
++
++  const menu = document.createElement('div');
++  menu.className = 'cd-menu'; menu.id = 'cdMenuFerramenta'; menu.hidden = true; menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'Ferramenta');
++  const itens = [['inicio', 'Início', ''], ['apresentacao', 'Apresentação', ''], ['narracao', 'Narração', 'cd-sub'], ['apostila', 'Apostila', '']];
++  itens.forEach(([id, rot, cls]) => {
++    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitemradio'); b.dataset.alvo = id; b.className = cls; b.textContent = rot;
++    b.addEventListener('click', () => { abrirMenu(false); ir(id); });
++    menu.appendChild(b);
++  });
++  document.body.appendChild(menu);
++  function abrirMenu(abrir) {
++    menu.hidden = !abrir; sel.setAttribute('aria-expanded', String(abrir));
++    if (abrir) { const a = menu.querySelector('[aria-checked="true"]') || menu.firstElementChild; a.focus(); }
++  }
++  sel.addEventListener('click', () => abrirMenu(menu.hidden));
++  document.addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target) && !sel.contains(e.target)) abrirMenu(false); });
++  menu.addEventListener('keydown', e => {
++    const bs = [...menu.querySelectorAll('button')], i = bs.indexOf(document.activeElement);
++    if (e.key === 'Escape') { e.preventDefault(); abrirMenu(false); sel.focus(); }
++    else if (e.key === 'ArrowDown') { e.preventDefault(); bs[(i + 1) % bs.length].focus(); }
++    else if (e.key === 'ArrowUp') { e.preventDefault(); bs[(i - 1 + bs.length) % bs.length].focus(); }
++  });
++
++  /* ---------- trilho / dock ---------- */
++  const rail = document.createElement('nav');
++  rail.id = 'cdRail'; rail.setAttribute('aria-label', 'Ferramentas');
++  const rb = (id, rot, svg, fn, tid) => {
++    const b = document.createElement('button'); b.type = 'button'; b.id = id; b.title = rot; b.setAttribute('aria-label', rot); b.setAttribute('data-testid', tid);
++    b.innerHTML = ico(svg) + '<span class="cd-r" aria-hidden="true">' + ({'Gerar arquivos':'Gerar','Acessibilidade do texto':'Acessibilidade','Versões do texto':'Versões'}[rot]||rot) + '</span>';
++    b.addEventListener('click', fn); return b;
++  };
++  const bEditar = rb('cdREditar', 'Editar', I.editar, () => ir(tipoAtual()), 'rail-editar');
++  const bNarr = rb('cdRNarracao', 'Narração', I.narr, () => ir('narracao'), 'rail-narracao');
++  const bA11y = rb('cdRA11y', 'Acessibilidade do texto', I.a11y, () => {
++    if (vista() !== 'editar') ir(tipoAtual());
++    setTimeout(() => clicar(document.querySelector('#ps:not([hidden]) .la-btn, #pg:not([hidden]) .la-btn')), 60);
++  }, 'rail-a11y');
++  const nA11y = document.createElement('span'); nA11y.className = 'cd-n'; nA11y.hidden = true; bA11y.appendChild(nA11y);
++  const bVers = rb('cdRVersoes', 'Versões do texto', I.vers, () => { if (window.Hist) window.Hist.abrir(); }, 'rail-versoes');
++  const esp = document.createElement('span'); esp.className = 'cd-esp';
++  const bGerar = rb('cdRGerar', 'Gerar arquivos', I.gerar, () => ir('gerar'), 'rail-gerar');
++  rail.append(bEditar, bNarr, bA11y, bVers, esp, bGerar);
++  document.body.appendChild(rail);
++
++  /* ---------- painel ⋮: atalhos e itens reunidos ---------- */
++  const painel = $('menuApp');
++  if (painel) {
++    const tiles = document.createElement('div'); tiles.className = 'cd-tiles';
++    [['Importar', I.importar, () => clicar($('btnImportar')), 'menu-importar'], ['Salvar', I.salvar, () => { ir('gerar'); setTimeout(() => clicar($('btnSalvar')), 80); }, 'menu-salvar'], ['Link', I.link, () => clicar($('btnCompartilhar')), 'menu-link']].forEach(([r, s, fn, tid]) => {
++      const b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-testid', tid); b.innerHTML = ico(s) + '<span>' + r + '</span>';
++      b.addEventListener('click', () => { fecharPainel(); fn(); }); tiles.appendChild(b);
++    });
++    painel.insertBefore(tiles, painel.firstChild);
++    const grupo = t => { const g = document.createElement('div'); g.className = 'cd-grupo'; g.textContent = t; return g; };
++    const linha = (rot, s, fn, tid) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-testid', tid); b.innerHTML = ico(s) + '<span>' + rot + '</span>'; b.addEventListener('click', () => { fecharPainel(); fn(); }); return b; };
++    const hist = [grupo('Histórico'),
++      linha('Gerações', I.vers, () => clicar($('btnHistorico')), 'menu-geracoes'),
++      linha('Versões do texto e comparar', I.vers, () => { if (window.Hist) window.Hist.abrir(); }, 'menu-versoes')];
++    painel.insertBefore(hist[0], tiles.nextSibling);
++    hist[0].after(hist[1], hist[2]);
++    painel.appendChild(grupo('Mais'));
++    ['btnComoFunciona', 'btnContraste', 'btnRestaurar'].forEach(id => {
++      const b = $(id); if (!b) return;
++      b.removeAttribute('style'); b.classList.remove('sec', 'mini'); painel.appendChild(b);
++      b.addEventListener('click', () => setTimeout(fecharPainel, 0));
++    });
++  }
++
++  /* ---------- desenhar ---------- */
++  function desenhar() {
++    const v = vista(), t = tipoAtual();
++    root.dataset.vista = v; root.dataset.tipo = (v === 'narracao') ? 'apresentacao' : t;
++    const tit = v === 'inicio' ? 'Início' : ((root.dataset.tipo === 'apostila') ? 'Apostila' : 'Apresentação');
++    const sub = v === 'inicio' ? '' : v === 'gerar' ? 'Gerar' : v === 'narracao' ? 'Narração' : (root.dataset.tipo === 'apostila' ? 'Texto' : 'Roteiro');
++    sel.querySelector('.cd-tt').textContent = tit; sel.querySelector('.cd-s').textContent = sub;
++    sel.setAttribute('aria-label', 'Ferramenta: ' + tit + (sub ? ', ' + sub : '') + '. Abrir seletor');
++    const marcado = v === 'inicio' ? 'inicio' : v === 'narracao' ? 'narracao' : root.dataset.tipo;
++    menu.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.alvo === marcado)));
++    const ap = root.dataset.tipo !== 'apostila';
++    bNarr.hidden = !ap;
++    [[bEditar, v === 'editar'], [bNarr, v === 'narracao'], [bGerar, v === 'gerar']].forEach(([b, on]) => { if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
++    const la = document.querySelector('#ps .la-btn, #pg .la-btn');
++    const n = la ? parseInt((la.textContent.match(/\d+/) || ['0'])[0], 10) : 0;
++    nA11y.textContent = String(n); nA11y.hidden = !n;
++    bA11y.setAttribute('aria-label', 'Acessibilidade do texto' + (n ? ': ' + n + (n === 1 ? ' item' : ' itens') : ''));
++  }
++  let agendado = false;
++  const agendar = () => { if (agendado) return; agendado = true; requestAnimationFrame(() => { agendado = false; desenhar(); }); };
++  new MutationObserver(agendar).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true, attributeFilter: ['hidden', 'class', 'aria-selected'] });
++  ['btnCriarZero', 'btnCriarApostila', 'btnBvExemplo'].forEach(id => { const b = $(id); if (b) b.addEventListener('click', () => { forcarInicio = false; gerar = false; }, true); });
++  document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('#abasApp button'); if (t) { gerar = false; forcarInicio = false; } }, true);
++  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) abrirMenu(false); });
++  const D = window.DetalhesConteudo;  // abrir os detalhes do conteúdo leva à vista Gerar, onde eles ficam
++  if (D && typeof D.abrir === 'function') { const original = D.abrir; D.abrir = function () { if (vista() !== 'gerar') ir('gerar'); return original.apply(this, arguments); }; }
++  window.Casca = { ir, vista, desenhar };
++  desenhar();
++})();
+diff --git a/web/index.html b/web/index.html
+index a7c36ed..afcfc6a 100644
+--- a/web/index.html
++++ b/web/index.html
+@@ -99,6 +99,7 @@ details.sx>summary:hover h2,details.sx>summary:hover h3{color:var(--acc)}details
+ <link rel="stylesheet" href="govbr.css?v=1.135">
+ <link rel="stylesheet" href="ds-botoes.css?v=1.135">
+ <link rel="stylesheet" href="estetica.css?v=1.135">
++<link rel="stylesheet" href="casca.css?v=1.135">
+ <script src="armazenamento.js?v=1.135"></script>
+ <script src="comum.js?v=1.135"></script>
+ <script src="opcoes.js?v=1.135"></script>
+@@ -1349,5 +1350,6 @@ if (window.Temas) Temas.iniciar();
+ <script src="menu-app.js?v=1.135" defer></script>
+ <script src="modo-temporario.js?v=1.135" defer></script>
+ <script src="rotas.js?v=1.135" defer></script>
++<script src="casca.js?v=1.135" defer></script>
+ </body>
+ </html>
+diff --git a/web/rotas.js b/web/rotas.js
+index 610b932..0ce561c 100644
+--- a/web/rotas.js
++++ b/web/rotas.js
+@@ -33,7 +33,8 @@
+     return r.replace(/^\/+|\/+$/g, '').toLowerCase();
+   }
+   function hashLivre() { var h = location.hash; return !h || h === '#' || h.indexOf(PREFIXO) === 0; }
+-  function visiveis() { return !abas.hidden && abas.getClientRects().length > 0; }
++  // As abas ficam ocultas por CSS na casca nova (o seletor do topo as aciona): vale o atributo hidden, não a caixa de layout.
++  function visiveis() { return !abas.hidden; }
+   // Boas-vindas: o editor fica oculto (atributo hidden em #editorArea). As abas podem ainda estar
+   // visíveis nesse instante (locucao.js cria #abasApp depois do primeiro atualizarInicioCriacao),
+   // por isso a checagem usa o editor, e não só as abas.

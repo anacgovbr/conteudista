@@ -9,7 +9,7 @@ EDITOR = ("document.addEventListener('DOMContentLoaded', () => { const b = docum
 ESTADO = """() => { const a = document.getElementById('abasApp'), s = a && a.querySelector('button[data-aba][aria-selected="true"]');
   const vis = el => !!el && !el.hidden && el.getClientRects().length > 0;
   const z = document.getElementById('btnCriarZero');
-  return { hash: location.hash, aba: s ? s.getAttribute('data-aba') : null, abas: vis(a), loc: vis(document.getElementById('secLoc')),
+  return { hash: location.hash, aba: s ? s.getAttribute('data-aba') : null, abas: !!a && !a.hidden, loc: vis(document.getElementById('secLoc')),
            ps: vis(document.getElementById('ps')), pg: vis(document.getElementById('pg')), bv: vis(document.getElementById('boasVindas')),
            zero: z ? { visivel: vis(z), oculto: z.hidden, desab: z.disabled } : null,
            editor: (document.getElementById('editorArea') || {}).hidden === false,
@@ -68,11 +68,11 @@ def grupo29(amb, ctx, G):
              lambda: (e0['rotas'] and e0['hash'] == '' and e0['aba'] == 'apostila' and e0['abas'], e0))
 
         def c2():
-            r1 = clicar(a, '#ts'); e1 = esperar(a, "location.hash === '#/apresentacao'")
+            r1 = clicar(a, '#ts'); e1 = esperar(a, "location.hash === '#/apresentacao/roteiro'")
             r2 = clicar(a, '#abasApp button[data-aba="locucao"]'); e2 = esperar(a, "location.hash === '#/apresentacao/narracao'")
-            r3 = clicar(a, '#tg'); e3 = esperar(a, "location.hash === '#/apostila'")
-            return (e1['hash'] == '#/apresentacao' and e1['ps'] and e2['hash'] == '#/apresentacao/narracao' and e2['loc']
-                    and e3['hash'] == '#/apostila' and e3['pg'] and e3['hist'] == e0['hist'], [r1, r2, r3, e0, e1, e2, e3])
+            r3 = clicar(a, '#tg'); e3 = esperar(a, "location.hash === '#/apostila/texto'")
+            return (e1['hash'] == '#/apresentacao/roteiro' and e1['ps'] and e2['hash'] == '#/apresentacao/narracao' and e2['loc']
+                    and e3['hash'] == '#/apostila/texto' and e3['pg'] and e3['hist'] == e0['hist'], [r1, r2, r3, e0, e1, e2, e3])
         caso('29.2', 'Trocar de aba atualiza a URL (#/apresentacao, #/apresentacao/narracao, #/apostila) sem criar entradas no histórico', c2)
 
         b = {}
@@ -97,8 +97,8 @@ def grupo29(amb, ctx, G):
 
         def c6():
             x = pagina(url + '#/naoexiste')
-            ex = esperar(x, "location.hash === '#/apostila'")
-            return (ex['hash'] == '#/apostila' and ex['aba'] == 'apostila', ex)
+            ex = esperar(x, "location.hash === '#/apostila/texto'")
+            return (ex['hash'] == '#/apostila/texto' and ex['aba'] == 'apostila', ex)
         caso('29.6', 'Rota desconhecida é corrigida para a aba visível, sem erro', c6)
 
         def c7():
@@ -116,17 +116,28 @@ def grupo29(amb, ctx, G):
             antes = h.evaluate('history.length')
             clicar(h, '#ts'); h.wait_for_timeout(400)
             st = h.evaluate("({ estado: history.state, hist: history.length, hash: location.hash })")
-            return (bool(st['estado']) and st['estado'].get('mvFolha') == 1 and st['hist'] == antes and st['hash'] == '#/apresentacao', st)
+            return (bool(st['estado']) and st['estado'].get('mvFolha') == 1 and st['hist'] == antes and st['hash'] == '#/apresentacao/roteiro', st)
         caso('29.8', 'Estado do histórico da folha do celular é preservado e nenhuma entrada nova é criada', c8)
 
         def c9():
             w = pagina(url + '#/apresentacao/narracao', editor=False)
             ew = w.evaluate(ESTADO)
             r = clicar(w, '#btnCriarZero')
-            ew2 = esperar(w, "location.hash === '#/apresentacao'")
+            ew2 = esperar(w, "location.hash === '#/apresentacao/roteiro'")
             return (ew['bv'] and not ew['editor'] and not ew['loc'] and r == 'ok' and ew2['aba'] == 'apresentacao' and ew2['ps']
-                    and not ew2['loc'] and ew2['hash'] == '#/apresentacao', {'antes': ew, 'clique': r, 'depois': ew2})
+                    and not ew2['loc'] and ew2['hash'] == '#/apresentacao/roteiro', {'antes': ew, 'clique': r, 'depois': ew2})
         caso('29.9', 'Na tela de boas-vindas a rota é ignorada; depois de Criar do zero vale o comportamento normal e a URL acompanha', c9)
+
+        def c11():
+            # rotas canônicas da fase 2 abrem a aba certa e a URL é mantida; os apelidos antigos continuam valendo e não são reescritos
+            achados = {}
+            for rota, aba in (('#/apresentacao/roteiro', 'apresentacao'), ('#/apostila/texto', 'apostila'),
+                              ('#/apresentacao', 'apresentacao'), ('#/apostila', 'apostila')):
+                p = pagina(url + rota)
+                achados[rota] = esperar(p, SEL_ABA + "'" + aba + "'")
+                achados[rota]['esperada'] = aba
+            return (all(v['aba'] == v['esperada'] and v['hash'] == k for k, v in achados.items()), achados)
+        caso('29.11', 'Rotas canônicas (#/apresentacao/roteiro, #/apostila/texto) e apelidos (#/apresentacao, #/apostila) abrem a aba certa e a URL é mantida', c11)
 
         def c10():
             relevantes = [x for x in erros if 'Rotas' in x or 'rotas.js' in x or 'replaceState' in x or 'hash' in x.lower()]
