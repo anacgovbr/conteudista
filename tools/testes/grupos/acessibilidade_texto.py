@@ -41,7 +41,9 @@ def grupo12(amb, ctx, G):
         bt = pg.locator('#pg .la-btn')
         G.chk('12.1', 'Botão Acessibilidade na barra do editor mostra os itens para corrigir (nome acessível e número)',
               bt.get_attribute('aria-label') == 'Conferir acessibilidade, 4 itens para corrigir' and pg.inner_text('#pg .la-cont') == '4', bt.get_attribute('aria-label'))
+        pg.evaluate("Casca.ir('gerar')"); pg.wait_for_timeout(150)
         av = pg.inner_text('#laAviso') if pg.is_visible('#laAviso') else ''
+        pg.evaluate("Casca.ir('apostila')"); pg.wait_for_timeout(150)
         G.chk('12.2', 'Aviso perto de Gerar arquivos, sem bloquear a geração', '4 itens para corrigir na apostila' in av and not pg.is_disabled('#go'), av)
         pg.keyboard.press('Alt+Shift+C'); pg.wait_for_timeout(300)
         G.chk('12.3', 'Alt+Shift+C abre o painel, com o foco no título e aria-expanded', pg.is_visible('#laP-g') and pg.evaluate("document.activeElement.id") == 'laT-g' and bt.get_attribute('aria-expanded') == 'true')

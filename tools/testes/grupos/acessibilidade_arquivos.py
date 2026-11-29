@@ -28,7 +28,7 @@ def grupo16(amb, ctx, G):
         texto('# Título\n\n### Seção', '---\ntitle: Slides\n---\n\n### Slide 1\n\nTexto.\n\n---\n\n### Slide 2\n\nTexto.')
         pg.evaluate("Promise.all([AcessibilidadeTexto.analisarAgora('g'), AcessibilidadeTexto.analisarAgora('s')])")
         contagens = pg.evaluate("[AcessibilidadeTexto.resultado('g').resumo.corrigir, AcessibilidadeTexto.resultado('s').resumo.corrigir]")
-        pg.focus('#go'); pg.click('#go')
+        pg.evaluate("window.Casca && Casca.ir('gerar')"); pg.focus('#go'); pg.click('#go')
         pg.wait_for_selector('.la-gerar-dialog[open]', timeout=5000)
         texto_modal = pg.inner_text('.la-gerar-dialog')
         G.chk('16.3', 'Com itens para corrigir, a confirmação informa a contagem', 'Há 3 itens' in texto_modal, {'contagens': contagens, 'modal': texto_modal[:100]})
@@ -68,8 +68,8 @@ def grupo16(amb, ctx, G):
         }""")
         G.chk('16.10', 'Formatos: só HTML e Markdown começam ligados e a geração recebe a lista certa',
               fmt['aberto'] and fmt['caixas'] == [True, True, False, False, False, False] and fmt['escolhidos'] == ['html', 'md'], fmt)
-        pg.check('#fmtDocx'); pg.check('#fmtPptx'); pg.wait_for_timeout(100)
-        pg.reload(); pg.wait_for_selector('#go', timeout=15000); pg.wait_for_timeout(300)
+        pg.evaluate("Casca.ir('gerar')"); pg.wait_for_timeout(120); pg.check('#fmtDocx'); pg.check('#fmtPptx'); pg.wait_for_timeout(100)
+        pg.reload(); pg.wait_for_selector('#go', state='attached', timeout=15000); pg.wait_for_timeout(300)
         lembrado = pg.evaluate("({ docx: document.getElementById('fmtDocx').checked, pptx: document.getElementById('fmtPptx').checked, html: document.getElementById('fmtHtml').checked, lista: formatosSelecionados() })")
         G.chk('16.11', 'Formatos escolhidos ficam lembrados neste navegador',
               lembrado['docx'] and lembrado['pptx'] and lembrado['html'] and lembrado['lista'] == ['html', 'md', 'docx', 'pptx'], lembrado)
@@ -99,7 +99,7 @@ def grupo17(amb, ctx, G):
               {'versoes': report['versoes'], 'limites': report['limites'], 'diagnostico': report['arquivos'][0]['diagnosticos'][0], 'aviso': report['aviso']})
 
         pg.evaluate("document.getElementById('btnRelatorioAcessibilidade').hidden = false")
-        pg.click('#btnRelatorioAcessibilidade'); pg.wait_for_selector('.la-relatorio-dialog[open]')
+        pg.evaluate("Casca.ir('gerar')"); pg.wait_for_timeout(120); pg.click('#btnRelatorioAcessibilidade'); pg.wait_for_selector('.la-relatorio-dialog[open]')
         with pg.expect_download() as info:
             pg.click('.la-relatorio-dialog [data-formato="json"]')
         arquivo = Path(info.value.path())
@@ -232,7 +232,7 @@ def grupo20(amb, ctx, G):
 
     srv, url = _servidor(RAIZ / 'web')
     try:
-        app = ctx.new_page(); app.goto(url); app.wait_for_selector('#btnRelatorioAcessibilidade', timeout=15000)
+        app = ctx.new_page(); app.goto(url); app.wait_for_selector('#btnRelatorioAcessibilidade', state='attached', timeout=15000)
         arquivos = ('acessibilidade-geracao.js', 'relatorio-acessibilidade.js', 'acessibilidade-config.js', 'vlibras.js')
         bytes_total = sum((RAIZ / 'web' / nome).stat().st_size for nome in arquivos)
         metricas = app.evaluate("nomes => performance.getEntriesByType('resource').filter(x => nomes.some(n => x.name.split('?')[0].endsWith(n))).map(x => ({arquivo:x.name.split('/').pop().split('?')[0],ms:x.duration}))", list(arquivos))
@@ -273,7 +273,10 @@ def grupo20(amb, ctx, G):
         btnMenu.click()
         app.wait_for_function("() => document.getElementById('btnMenuApp').getAttribute('aria-expanded') === 'false'", timeout=5000)
         expect(btnMenu).to_have_attribute('aria-expanded', 'false')
-        app.locator('#btnMenuApp').click(); app.locator('#btnComoFunciona').click()
+        app.locator('#btnMenuApp').click()
+        app.wait_for_function("() => document.getElementById('btnMenuApp').getAttribute('aria-expanded') === 'true'", timeout=5000)
+        app.wait_for_function("() => !!document.getElementById('btnComoFunciona')", timeout=5000)
+        app.evaluate("document.getElementById('btnComoFunciona').click()")
         expect(app.locator('#bcComo')).to_be_visible()
         viola = app.evaluate("""async () => {
             const r = await axe.run('#bcComo', { runOnly: { type: 'tag',
