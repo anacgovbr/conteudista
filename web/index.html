@@ -160,7 +160,7 @@ details.sx>summary:hover h2,details.sx>summary:hover h3{color:var(--acc)}details
     </div>
     <div class="bv-link" hidden><label for="impLink">Abrir link (PrivateBin, autocontido ou .md)</label>
     <input id="impLink" type="url" placeholder="https://…"> <button type="button" id="btnImpLink" class="sec">Abrir link</button></div>
-    <details class="bv-prompt"><summary>Prompt curto (as instruções ficam no GitHub)</summary>
+    <details class="bv-prompt" open><summary>Prompt curto (as instruções ficam no GitHub)</summary>
       <pre id="promptIA">Crie material educacional sobre [TEMA], para [PÚBLICO-ALVO], com os objetivos [OBJETIVOS DE APRENDIZAGEM]. Leia e siga integralmente: https://raw.githubusercontent.com/anacgovbr/conteudista/main/docs/PROMPT_GERACAO_IA.md. Use os arquivos, textos e links de referência que eu fornecer. Entregue dois conteúdos Markdown compatíveis com o Conteudista: (1) apresentação com narração nas notas dos próprios slides; (2) apostila complementar. Se não conseguir acessar as instruções, solicite que eu cole seu conteúdo antes de gerar o material. Não diga que leu o documento se não teve acesso a ele.</pre>
       <button type="button" id="btnCopiarPrompt" class="sec mini">Copiar prompt</button>
       <p class="note" id="dicaPrompt">Se a IA utilizada permitir, anexe documentos ou forneça textos e links de referência para fundamentar o conteúdo. Se ela não abrir o endereço do prompt, cole o texto de <a href="https://github.com/anacgovbr/conteudista/blob/main/docs/PROMPT_GERACAO_IA.md" target="_blank" rel="noopener">Instruções para gerar o material (abre em nova aba)</a> e de <a href="https://github.com/anacgovbr/conteudista/blob/main/docs/REGRAS_ACESSIBILIDADE_LINGUAGEM_SIMPLES.md" target="_blank" rel="noopener">Regras de acessibilidade e linguagem simples (abre em nova aba)</a>.</p>
@@ -1293,7 +1293,37 @@ $('tabImpArquivo').onclick = () => abaImportacao(false);
 $('btnCriarZero').onclick = () => { $('editorArea').dataset.criarZero = '1'; atualizarInicioCriacao(); aba('s'); const ta = document.querySelector('#ps .mde-ta'); if (ta) ta.focus(); };
 $('btnCriarApostila').onclick = () => { $('editorArea').dataset.criarZero = '1'; atualizarInicioCriacao(); aba('g'); const ta = document.querySelector('#pg .mde-ta'); if (ta) ta.focus(); };
 $('btnBvLink').onclick = () => { const link = document.querySelector('.bv-link'); if (link) { link.hidden = false; $('impLink').focus(); } };
-$('btnBvExemplo').onclick = () => { $('editorArea').dataset.criarZero = '1'; atualizarInicioCriacao(); aba('s'); $('ex').click(); };
+$('btnBvExemplo').onclick = async () => {
+  const b = $('btnBvExemplo');
+  if (b.disabled) return;
+  b.disabled = true;
+  try {
+    const [apostila, apresentacao] = await Promise.all([
+      fetch('exemplo/treinamento.md', { cache: 'no-store' }),
+      fetch('exemplo/apresentacao.md', { cache: 'no-store' })
+    ]);
+    if (!apostila.ok || !apresentacao.ok) throw new Error('Exemplos indisponiveis.');
+    $('g').value = await apostila.text();
+    $('s').value = await apresentacao.text();
+    $('g').dispatchEvent(new Event('input', { bubbles: true }));
+    $('s').dispatchEvent(new Event('input', { bubbles: true }));
+    $('editorArea').dataset.criarZero = '1';
+    atualizarInicioCriacao();
+    aba('s');
+    refreshEditors();
+    statusImagens();
+    agendarAuto();
+    if (window.Hist) {
+      Hist.registrar('antes', 'Antes de carregar exemplos');
+      Hist.registrar('exemplo', 'Exemplos: Apostila e Apresentação');
+    }
+    log('Exemplos carregados: Apostila e Apresentação.', 'ok');
+  } catch (e) {
+    log('Exemplos indisponíveis.', 'err');
+  } finally {
+    b.disabled = false;
+  }
+};
 $('btnBvSalvos').onclick = () => { $('btnImportar') && $('btnImportar').click(); setTimeout(() => { const t = $('jnImpTab-sav'); if (t) t.click(); }, 0); };
 $('btnImpTexto').onclick = () => importarTextoCriacao($('impTexto').value);
 $('impTexto').addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') importarTextoCriacao($('impTexto').value); });

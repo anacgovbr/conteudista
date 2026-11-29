@@ -1,5 +1,8 @@
 # Novidades do Conteudista
 ## 1.135 - 28/11/2026
+- **Ver um exemplo completo:** o Início carrega juntos o exemplo da Apostila e o da Apresentação; Exemplo e Limpar ficam disponíveis como texto ao abrir o editor.
+- **Prévia dedicada:** novo nome “Prévia” no painel ⋮ e na barra inferior, com Exibir Apostila/Apresentação em uma área própria que preserva o tema dos arquivos gerados.
+- **Ações mais claras:** desktop ganha “Gerar arquivos” em azul no topo; Histórico, Narração e menus de formulário têm alinhamento corrigido.
 - **Nova casca (mockups da SPEC):** topo com seletor central de ferramenta (Início, Apresentação, Narração, Apostila), trilho lateral no computador e dock flutuante no celular com Editar, Narração, Acessibilidade, Versões e Gerar; o editor ocupa a tela e Gerar abre em vista própria. Importar, Salvar e Link, histórico de gerações, versões e comparação, e as ações de Mais opções ficam reunidos no painel ⋮. O modo anônimo usa o fantasma e o azul #071D41.
 - **Início sem barra:** na tela limpa, a barra superior (Importar | Compartilhar link | ⚙) não aparece; ela só é mostrada quando há conteúdo ou ao criar do zero.
 - **Detalhes no Gerar arquivos:** nome, rodapé, layout e licença saem da barra e ficam em “Detalhes do conteúdo”, dentro de Gerar arquivos; no primeiro clique em Gerar, os detalhes abrem e pedem confirmação antes de gerar.
