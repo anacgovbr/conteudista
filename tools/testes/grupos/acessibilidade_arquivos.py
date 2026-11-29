@@ -273,7 +273,10 @@ def grupo20(amb, ctx, G):
         btnMenu.click()
         app.wait_for_function("() => document.getElementById('btnMenuApp').getAttribute('aria-expanded') === 'false'", timeout=5000)
         expect(btnMenu).to_have_attribute('aria-expanded', 'false')
-        app.locator('#btnMenuApp').click(); app.locator('#btnComoFunciona').click()
+        app.locator('#btnMenuApp').click()
+        app.wait_for_function("() => document.getElementById('btnMenuApp').getAttribute('aria-expanded') === 'true'", timeout=5000)
+        app.wait_for_function("() => !!document.getElementById('btnComoFunciona')", timeout=5000)
+        app.evaluate("document.getElementById('btnComoFunciona').click()")
         expect(app.locator('#bcComo')).to_be_visible()
         viola = app.evaluate("""async () => {
             const r = await axe.run('#bcComo', { runOnly: { type: 'tag',
