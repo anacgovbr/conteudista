@@ -47,7 +47,7 @@
     if (alvo === 'inicio') forcarInicio = true;
     else if (alvo === 'gerar') { gerar = true; if (!temConteudo()) { gerar = false; garantirEditor('apresentacao'); gerar = true; } }
     else if (alvo === 'preview') preview = true;
-    else if (alvo === 'narracao') { garantirEditor('apresentacao'); clicar(document.querySelector('#abasApp [data-aba="locucao"]')); }
+    else if (alvo === 'narracao') { garantirEditor('apresentacao'); clicar(document.querySelector('#abasApp [data-aba="locucao"]')); setTimeout(() => { if (!document.querySelector('#lnLista li') && $('lnImp')) clicar($('lnImp')); }, 200); }
     else garantirEditor(alvo === 'apostila' ? 'apostila' : 'apresentacao');
     desenhar();
     window.scrollTo(0, 0);
@@ -97,7 +97,7 @@
   rail.id = 'cdRail'; rail.setAttribute('aria-label', 'Ferramentas');
   const rb = (id, rot, svg, fn, tid) => {
     const b = document.createElement('button'); b.type = 'button'; b.id = id; b.title = rot; b.setAttribute('aria-label', rot); b.setAttribute('data-testid', tid);
-    b.innerHTML = ico(svg) + '<span class="cd-r" aria-hidden="true">' + ({'Gerar arquivos':'Gerar','Acessibilidade do texto':'Acessibilidade','Versões do texto':'Versões'}[rot]||rot) + '</span>';
+    b.innerHTML = ico(svg) + '<span class="cd-r" aria-hidden="true">' + ({'Gerar arquivos':'Gerar','Acessibilidade do texto':'Acessibilidade','Versões do texto':'Versões','Localizar e substituir (Ctrl+H)':'Localizar'}[rot]||rot) + '</span>';
     b.addEventListener('click', fn); return b;
   };
   const bEditar = rb('cdREditar', 'Editar', I.editar, () => ir(tipoAtual()), 'rail-editar');
@@ -109,9 +109,10 @@
   const nA11y = document.createElement('span'); nA11y.className = 'cd-n'; nA11y.hidden = true; bA11y.appendChild(nA11y);
   const bVers = rb('cdRVersoes', 'Versões do texto', I.vers, () => { if (window.Hist) window.Hist.abrir(); }, 'rail-versoes');
   const bPreview = rb('cdRPreview', 'Prévia', I.preview, () => ir('preview'), 'rail-preview');
+  const bBusca = rb('cdRBusca', 'Localizar e substituir (Ctrl+H)', '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>', () => { if (vista() === 'inicio' || vista() === 'gerar' || vista() === 'preview') ir(tipoAtual()); setTimeout(() => window.Localizar && Localizar.abrir(true), 50); }, 'rail-busca');
   const esp = document.createElement('span'); esp.className = 'cd-esp';
   const bGerar = rb('cdRGerar', 'Gerar arquivos', I.gerar, () => ir('gerar'), 'rail-gerar');
-  rail.append(bEditar, bNarr, bA11y, bVers, bPreview, esp, bGerar);
+  rail.append(bEditar, bNarr, bA11y, bBusca, bVers, bPreview, esp, bGerar);
   document.body.appendChild(rail);
 
   /* ---------- painel ⋮: atalhos e itens reunidos ---------- */
@@ -170,6 +171,7 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) abrirMenu(false); });
   const D = window.DetalhesConteudo;  // abrir os detalhes do conteúdo leva à vista Gerar, onde eles ficam
   if (D && typeof D.abrir === 'function') { const original = D.abrir; D.abrir = function () { if (vista() !== 'gerar') ir('gerar'); return original.apply(this, arguments); }; }
+  document.querySelectorAll('.bv-card').forEach(c => c.addEventListener('click', e => { const b = c.querySelector('button'); if (b && !b.contains(e.target)) b.click(); }));
   window.Casca = { ir, vista, desenhar };
   desenhar();
 })();

@@ -233,21 +233,21 @@
   [
    "e8",
    "sugestao",
-   755,
+   802,
    1,
    "Escreva, na linha acima da tabela, \"Tabela:\" e o que ela mostra"
   ],
   [
    "m1",
    "sugestao",
-   761,
+   808,
    60,
    "Diga se o vídeo ou o áudio tem legenda ou transcrição"
   ],
   [
    "m1",
    "sugestao",
-   763,
+   810,
    35,
    "Diga se o vídeo ou o áudio tem legenda ou transcrição"
   ]

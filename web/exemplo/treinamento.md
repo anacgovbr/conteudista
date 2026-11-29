@@ -723,6 +723,53 @@ Veja https://www.gov.br/ds para conhecer o <b>padrão</b> e ~~ignore~~ o restant
 
 Como deixar um slide sem áudio? Como fazer a narração falar um texto diferente da nota?
 
+### Questões interativas
+
+No arquivo HTML da apostila, cada questão abaixo é respondida na própria página. A resposta só aparece depois de clicar em **Conferir** ou em **Mostrar resposta**. Insira questões pelo menu **Inserir › Questões** da apostila.
+
+```questao
+tipo: unica
+enunciado: Qual botão leva o texto-fonte para outro computador?
+- [ ] Gerar arquivos
+- [x] Compartilhar link
+- [ ] Limpar tela
+- [ ] Carregar exemplo
+- [ ] Alto contraste
+explicacao: O link guarda o texto-fonte e as imagens; os arquivos gerados são o conteúdo pronto.
+```
+
+```questao
+tipo: multipla
+enunciado: Quais formatos a apostila pode gerar?
+- [x] DOCX
+- [x] EPUB
+- [ ] PPTX
+- [x] HTML
+explicacao: PPTX é formato da apresentação.
+```
+
+```questao
+tipo: vf
+enunciado: Julgue os itens sobre o Conteudista.
+- [C] A conversão roda no navegador.
+- [E] O modo temporário guarda os rascunhos para sempre.
+- [C] A narração usa as notas do apresentador.
+explicacao: No modo temporário, tudo é descartado ao sair.
+```
+
+```questao
+tipo: lacuna
+enunciado: Para um slide ficar sem áudio, use o comentário narracao: ____.
+resposta: nao|não
+explicacao: O comentário é escrito como narracao: nao.
+```
+
+```questao
+tipo: aberta
+enunciado: Explique, com suas palavras, a diferença entre guardar em um link e baixar os arquivos.
+resposta: O link guarda o texto-fonte para continuar editando em qualquer computador; os arquivos são o conteúdo pronto para entregar.
+```
+
 ## 15. Gabarito
 
 ### Gabarito 1

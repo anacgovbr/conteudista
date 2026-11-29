@@ -1,5 +1,11 @@
 # Novidades do Conteudista
 ## 1.135 - 28/11/2026
+- **Questões interativas na apostila:** Inserir › Questões oferece escolha única (a–e), múltipla escolha, certo ou errado, completar lacuna e resposta aberta. No HTML, a pessoa responde e clica em Conferir; a resposta e o comentário só aparecem depois. No DOCX e no EPUB a questão sai sem o gabarito. O exemplo da apostila traz um modelo de cada tipo.
+- **Localizar e substituir:** Ctrl+F no editor, Ctrl+H ou o botão de lupa abrem o painel; busca simples, por palavra inteira, diferenciando maiúsculas ou por expressão regular (com $1, $2 na troca), no texto atual, na Apresentação, na Apostila, nas notas da Narração ou em todos. Substituir tudo pode ser desfeito com Ctrl+Z.
+- **Áudio e vídeo:** `![descrição](arquivo.mp3)` ou `![descrição](video.mp4)` vira um player acessível na apostila e nos slides HTML (Inserir › Mídia).
+- **Imagens do texto:** cartões no visual da aplicação e novas ações Ampliar, Trocar arquivo e Baixar.
+- **Narração no padrão das demais telas:** título, seletor em pílula, notas em destaque e Voz ao lado; as notas são importadas sozinhas ao abrir.
+- **Início mais limpo:** os cartões não têm mais etiquetas e a seta virou um botão; o cartão inteiro abre o editor. O prompt passa a se chamar “Prompt para uso em IA”, fica numa caixa e é copiado com um clique (ou pelo botão Copiar prompt).
 - **Ver um exemplo completo:** o Início carrega juntos o exemplo da Apostila e o da Apresentação; Exemplo e Limpar ficam disponíveis como texto ao abrir o editor.
 - **Prévia dedicada:** novo nome “Prévia” no painel ⋮ e na barra inferior, com Exibir Apostila/Apresentação em uma área própria que preserva o tema dos arquivos gerados.
 - **Ações mais claras:** desktop ganha “Gerar arquivos” em azul no topo; Histórico, Narração e menus de formulário têm alinhamento corrigido.

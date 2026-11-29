@@ -8,6 +8,17 @@ from .fontes import fontes_css
 from .markdown import blocks, mermaid_edges, plain, runs, slug, title_of, url_ok, rotulo_destaque
 from .mermaid import corrigir as corrigir_mermaid
 from .recursos import ler_recurso
+from . import questoes
+
+def tipo_midia(u):
+    "audio ou video quando a URL (ou data URI) aponta para midia; None para imagem."
+    u=str(u or '').strip().lower()
+    if u.startswith('data:audio/'):return 'audio'
+    if u.startswith('data:video/'):return 'video'
+    base=u.split('?')[0].split('#')[0]
+    if re.search(r'\.(mp3|ogg|oga|wav|m4a|aac|opus)$',base):return 'audio'
+    if re.search(r'\.(mp4|webm|ogv|mov|m4v)$',base):return 'video'
+    return None
 from .temas import TEMA_PADRAO, tcss, tema_de, css_apostila, css_apresentacao, papeis_slides, mermaid_config, eh_personalizado, chave_markdown, paleta, eh_html, css_vars_tema
 
 LEITURA_HEAD=ler_recurso('acessibilidade/preferencias.js')
@@ -72,6 +83,10 @@ def html_of(bl,toc=None,_ctx=None,pal=None):
             decor=decorativa(b[2],b[1])
             if not b[1].strip() and not decor:aviso('Imagem sem descrição (texto alternativo vazio): %s'%(b[2][:60]+'…' if len(b[2])>60 else b[2]))
             alt='' if decor else b[1]
+            midia=tipo_midia(b[2])
+            if midia:
+                o.append('<figure class="midia"><%s controls preload="metadata" src="%s" aria-label="%s"%s>%s</%s>%s</figure>'%(midia,E(b[2]),E(b[1] or midia),' playsinline' if midia=='video' else '',
+                    '<a href="%s">Baixar %s</a>'%(E(b[2]),'o vídeo' if midia=='video' else 'o áudio'),midia,'<figcaption>%s</figcaption>'%E(b[1]) if b[1] else ''));continue
             o.append('<figure><img src="%s" alt="%s">%s</figure>'%(E(b[2]),E(alt),'<figcaption aria-hidden="true">%s</figcaption>'%E(b[1]) if b[1] and not decor else ''))
         elif k=='table':o.append(_tabela_html(b[1],ctx['tit'],cap or ''));cap=None
         elif k=='list':o.append(lst_html(b[1]))
@@ -81,6 +96,7 @@ def html_of(bl,toc=None,_ctx=None,pal=None):
                 marca='<strong class="q-ico">%s:</strong> '%ico
                 inner=('<p>'+marca+inner[3:]) if inner.startswith('<p>') else ('<p>'+marca+'</p>'+inner)
             o.append('<blockquote class="%s">%s</blockquote>'%(b[1],inner))
+        elif k=='code' and b[1] in ('questao','questão'):o.append(questoes.html_questao(b[2],inl))
         elif k=='code':o.append(_mermaid_html(b[2],pal) if b[1]=='mermaid' else '<pre class="code" tabindex="0"><code>%s</code></pre>'%E(b[2]))
     if cap is not None:o.append('<p>'+inl('Tabela: '+cap)+'</p>')
     return '\n'.join(o)
@@ -169,7 +185,7 @@ A11Y_JS=ler_recurso('acessibilidade/painel.html')
 def treinamento_html(md,bar,tema=None,vlibras=True,licenca=''):
     # Os temas ANAC 20 anos alteram somente a apresentação; a apostila permanece no padrão gov.br.
     T=tema_de('govbr' if str(tema or '').startswith('anac20-') else tema)
-    _TB[0]=0;toc=[];b=html_of(blocks(md),toc,None,paleta(T))
+    _TB[0]=0;questoes._n[0]=0;toc=[];b=html_of(blocks(md),toc,None,paleta(T))
     hs=list(re.finditer(r'<h2 id="[^"]+">(.*?)</h2>',b))
     for k,m in enumerate(hs):
         if 'gabarito' in m.group(1).lower():
@@ -183,7 +199,7 @@ def treinamento_html(md,bar,tema=None,vlibras=True,licenca=''):
     '<header><span class="t">%s</span><span id="pg" role="status" aria-live="polite"></span><label for="th" class="lt">Tema</label><select id="th"><option value="light">Tema claro</option><option value="dark">Tema escuro</option><option value="contrast">Alto contraste</option></select>'
     '%s%s<button type="button" id="a11yToggle" class="a11y-panel-toggle sec mini" aria-controls="a11yPanel" aria-expanded="false">Acessibilidade</button><button id="rs" type="button">Limpar checklists</button><button type="button" onclick="print()" title="Imprimir ou salvar em PDF em A4">Imprimir / PDF</button></header>'
     '<div class="wrap"><nav aria-label="Sumário"><ul>%s</ul></nav><main id="conteudo" tabindex="-1"><article>%s</article></main></div>%s<script>%s%s</script><script>window.CONTEUDISTA_MERMAID=%s</script>%s%s</body></html>'
-    )%(E(t),LEITURA_HEAD,fontes_css(),tcss(CSS_G,T,T['extra_g']),CSS_G_A11Y+ZOOM_CSS,PAINEL_A11Y_CSS+licencas.CSS+css_apostila(T),E(bar or t),LEITURA_SEL,TAM_HTML,tc,b,painel_a11y(vlibras),LEITURA_JS+TAM_JS+ZOOM_JS,JS_G.replace('__K__',slug(t)[:40]),mermaid_config(T),A11Y_JS,MER)
+    )%(E(t),LEITURA_HEAD,fontes_css(),tcss(CSS_G,T,T['extra_g']),CSS_G_A11Y+ZOOM_CSS,PAINEL_A11Y_CSS+licencas.CSS+css_apostila(T)+questoes.CSS+'.midia video{width:100%;max-height:70vh}.midia audio{width:100%}',E(bar or t),LEITURA_SEL,TAM_HTML,tc,b,painel_a11y(vlibras),LEITURA_JS+TAM_JS+ZOOM_JS,JS_G.replace('__K__',slug(t)[:40])+questoes.JS,mermaid_config(T),A11Y_JS,MER)
 
 ZOOM_CSS=ler_recurso('zoom/layout.css')
 

@@ -12,6 +12,7 @@
   "conteudo/markdown.py",
   "conteudo/mermaid.py",
   "conteudo/pptx.py",
+  "conteudo/questoes.py",
   "conteudo/recursos/__init__.py",
   "conteudo/recursos/acessibilidade/fonte.html",
   "conteudo/recursos/acessibilidade/fonte.js",
