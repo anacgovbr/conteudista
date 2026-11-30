@@ -19,7 +19,15 @@
     importar: '<path d="M12 15V4M7 9l5-5 5 5M5 20h14"/>',
     salvar: '<path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/>',
     link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
-    preview: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/>'
+    preview: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/>',
+    painel: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>',
+    busca: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+    inicio: '<path d="M4 11l8-7 8 7M6 10v10h12V10"/>',
+    criar: '<path d="M12 5v14M5 12h14"/>',
+    apres: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8"/>',
+    apost: '<path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h10"/>',
+    pin: '<path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/>',
+    baixar: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>'
   };
   const clicar = el => { if (el) el.click(); };
   const fecharPainel = () => { const b = $('btnMenuApp'); if (b && b.getAttribute('aria-expanded') === 'true') b.click(); };
@@ -72,7 +80,7 @@
 
   const menu = document.createElement('div');
   menu.className = 'cd-menu'; menu.id = 'cdMenuFerramenta'; menu.hidden = true; menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'Ferramenta');
-  const itens = [['inicio', 'Início', ''], ['apresentacao', 'Apresentação', ''], ['narracao', 'Narração', 'cd-sub'], ['apostila', 'Apostila', ''], ['preview', 'Prévia', '']];
+  const itens = [['inicio', 'Início', ''], ['apresentacao', 'Apresentação', ''], ['narracao', 'Narração', 'cd-sub'], ['apostila', 'Apostila', ''], ['preview', 'Exibir', '']];
   itens.forEach(([id, rot, cls]) => {
     const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitemradio'); b.dataset.alvo = id; b.className = cls; b.textContent = rot;
     b.addEventListener('click', () => { abrirMenu(false); ir(id); });
@@ -93,27 +101,85 @@
   });
 
   /* ---------- trilho / dock ---------- */
-  const rail = document.createElement('nav');
-  rail.id = 'cdRail'; rail.setAttribute('aria-label', 'Ferramentas');
-  const rb = (id, rot, svg, fn, tid) => {
-    const b = document.createElement('button'); b.type = 'button'; b.id = id; b.title = rot; b.setAttribute('aria-label', rot); b.setAttribute('data-testid', tid);
-    b.innerHTML = ico(svg) + '<span class="cd-r" aria-hidden="true">' + ({'Gerar arquivos':'Gerar','Acessibilidade do texto':'Acessibilidade','Versões do texto':'Versões','Localizar e substituir (Ctrl+H)':'Localizar'}[rot]||rot) + '</span>';
-    b.addEventListener('click', fn); return b;
+  const mq = matchMedia('(max-width:700px)');
+  const SIDE = 'conteudista.side';
+  const lerSide = () => { try { const v = localStorage.getItem(SIDE); if (v) return v; } catch { /* sem storage */ } return mq.matches ? 'fechada' : 'aberta'; };
+  const side = document.createElement('nav');
+  side.id = 'cdSide'; side.setAttribute('aria-label', 'Navegação principal');
+  const mk = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
+  const sb = (id, rot, svg, fn, tid) => {
+    const b = mk('button', 'cd-si', ico(svg) + '<span class="cd-sl">' + rot + '</span>');
+    b.type = 'button'; b.id = id; b.title = rot; b.setAttribute('data-testid', tid); b.addEventListener('click', fn); return b;
   };
-  const bEditar = rb('cdREditar', 'Editar', I.editar, () => ir(tipoAtual()), 'rail-editar');
-  const bNarr = rb('cdRNarracao', 'Narração', I.narr, () => ir('narracao'), 'rail-narracao');
-  const bA11y = rb('cdRA11y', 'Acessibilidade do texto', I.a11y, () => {
-    if (vista() !== 'editar') ir(tipoAtual());
-    setTimeout(() => clicar(document.querySelector('#ps:not([hidden]) .la-btn, #pg:not([hidden]) .la-btn')), 60);
-  }, 'rail-a11y');
-  const nA11y = document.createElement('span'); nA11y.className = 'cd-n'; nA11y.hidden = true; bA11y.appendChild(nA11y);
-  const bVers = rb('cdRVersoes', 'Versões do texto', I.vers, () => { if (window.Hist) window.Hist.abrir(); }, 'rail-versoes');
-  const bPreview = rb('cdRPreview', 'Prévia', I.preview, () => ir('preview'), 'rail-preview');
-  const bBusca = rb('cdRBusca', 'Localizar e substituir (Ctrl+H)', '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>', () => { if (vista() === 'inicio' || vista() === 'gerar' || vista() === 'preview') ir(tipoAtual()); setTimeout(() => window.Localizar && Localizar.abrir(true), 50); }, 'rail-busca');
-  const esp = document.createElement('span'); esp.className = 'cd-esp';
-  const bGerar = rb('cdRGerar', 'Gerar arquivos', I.gerar, () => ir('gerar'), 'rail-gerar');
-  rail.append(bEditar, bNarr, bA11y, bBusca, bVers, bPreview, esp, bGerar);
-  document.body.appendChild(rail);
+  const tog = mk('button', 'cd-tog', ico(I.painel));
+  tog.type = 'button'; tog.id = 'cdSideTog'; tog.setAttribute('data-testid', 'side-toggle');
+  const buscaBox = mk('div', 'cd-busca');
+  buscaBox.innerHTML = ico(I.busca) + '<input type="search" id="cdSideBusca" placeholder="Procurar" aria-label="Procurar nos arquivos gerados" autocomplete="off" data-testid="side-busca">';
+  const buscaIn = buscaBox.querySelector('input');
+  const buscaBt = mk('button', 'cd-si cd-bbt', ico(I.busca) + '<span class="cd-sl">Procurar</span>');
+  buscaBt.type = 'button'; buscaBt.title = 'Procurar';
+  const bInicio = sb('cdSInicio', 'Início', I.inicio, () => ir('inicio'), 'side-inicio');
+  const bCriar = sb('cdSCriar', 'Criar', I.criar, () => { ir('inicio'); setTimeout(() => { const c = document.querySelector('#boasVindas .bv-card button'); if (c) c.focus(); }, 60); }, 'side-criar');
+  const bApres = sb('cdSApresentacao', 'Apresentação', I.apres, () => ir('apresentacao'), 'side-apresentacao');
+  const bApost = sb('cdSApostila', 'Apostila', I.apost, () => ir('apostila'), 'side-apostila');
+  const bGerar = sb('cdSGerar', 'Gerar arquivos', I.gerar, () => ir('gerar'), 'side-gerar');
+  const bPreview = sb('cdSExibir', 'Exibir', I.preview, () => ir('preview'), 'side-exibir');
+  const gTit = t => mk('h2', 'cd-gt', t);
+  const listaFix = mk('ul', 'cd-lista'), listaRec = mk('ul', 'cd-lista'), listaRes = mk('ul', 'cd-lista');
+  const secFix = mk('div', 'cd-sec'), secRec = mk('div', 'cd-sec'), secRes = mk('div', 'cd-sec');
+  secFix.append(gTit('Fixados'), listaFix); secRec.append(gTit('Recentes'), listaRec); secRes.append(gTit('Resultados'), listaRes);
+  secRes.hidden = true;
+  const listas = mk('div', 'cd-listas'); listas.append(secRes, secFix, secRec);
+  const gap = mk('hr', 'cd-sep');
+  const topo = mk('div', 'cd-sgrp'); topo.append(buscaBox, buscaBt, bInicio, bCriar);
+  const ferr = mk('div', 'cd-sgrp'); ferr.append(bApres, bApost);
+  const ferr2 = mk('div', 'cd-sgrp'); ferr2.append(bGerar, bPreview);
+  side.append(tog, topo, mk('hr', 'cd-sep'), ferr, gap, ferr2, mk('hr', 'cd-sep'), listas);
+  document.body.appendChild(side);
+  const aplicarSide = v => {
+    root.dataset.side = v; try { localStorage.setItem(SIDE, v); } catch { /* sem storage */ }
+    const r = v === 'aberta' ? 'Recolher barra lateral' : 'Exibir barra lateral';
+    tog.title = r; tog.setAttribute('aria-label', r); tog.setAttribute('aria-expanded', String(v === 'aberta'));
+  };
+  aplicarSide(lerSide());
+  tog.addEventListener('click', () => aplicarSide(root.dataset.side === 'aberta' ? 'fechada' : 'aberta'));
+  const abrirBusca = () => { if (root.dataset.side !== 'aberta') aplicarSide('aberta'); buscaIn.focus(); };
+  buscaBt.addEventListener('click', abrirBusca);
+  side.addEventListener('click', e => { if (mq.matches && e.target.closest('.cd-si:not(.cd-bbt), .cd-pk') && root.dataset.side === 'aberta') aplicarSide('fechada'); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && mq.matches && root.dataset.side === 'aberta' && side.contains(document.activeElement)) { aplicarSide('fechada'); tog.focus(); } });
+
+  /* ---------- fixados, recentes e busca (pacotes gerados) ---------- */
+  const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  let pacotes = [];
+  const linhaPkg = r => {
+    const li = mk('li', 'cd-pi');
+    const nome = mk('button', 'cd-pk'); nome.type = 'button'; nome.textContent = r.nome;
+    nome.title = r.nome + ' (' + new Date(r.data).toLocaleString('pt-BR') + '): exibir';
+    nome.addEventListener('click', () => { if (window.Gerados && r.html) Gerados.exibir(r.id, r.html); else if (window.Gerados) Gerados.baixar(r.id); });
+    const baixar = mk('button', 'cd-pa', ico(I.baixar)); baixar.type = 'button'; baixar.title = 'Baixar ' + r.nome; baixar.setAttribute('aria-label', 'Baixar ' + r.nome);
+    baixar.addEventListener('click', () => window.Gerados && Gerados.baixar(r.id));
+    const fix = mk('button', 'cd-pa', ico(I.pin)); fix.type = 'button';
+    const rf = (r.fixado ? 'Desafixar ' : 'Fixar ') + r.nome; fix.title = rf; fix.setAttribute('aria-label', rf); fix.setAttribute('aria-pressed', String(r.fixado));
+    fix.addEventListener('click', () => window.Gerados && Gerados.fixar(r.id, !r.fixado));
+    li.append(nome, baixar, fix); return li;
+  };
+  const preencher = (ul, itens, vazio) => {
+    ul.textContent = '';
+    if (!itens.length) { const li = mk('li', 'cd-vazio'); li.textContent = vazio; ul.appendChild(li); return; }
+    itens.forEach(r => ul.appendChild(linhaPkg(r)));
+  };
+  function desenharListas() {
+    const q = norm(buscaIn.value).trim().split(/\s+/).filter(Boolean);
+    const buscando = q.length > 0;
+    secRes.hidden = !buscando; secFix.hidden = buscando; secRec.hidden = buscando;
+    if (buscando) { preencher(listaRes, pacotes.filter(r => { const t = norm(r.busca + ' ' + r.nome); return q.every(w => t.includes(w)); }), 'Nada encontrado.'); return; }
+    preencher(listaFix, pacotes.filter(r => r.fixado), 'Nenhum arquivo fixado.');
+    preencher(listaRec, pacotes.slice(0, 5), 'Nenhum arquivo gerado ainda.');
+  }
+  async function carregarPacotes() { pacotes = window.Gerados && Gerados.resumos ? await Gerados.resumos() : []; desenharListas(); }
+  buscaIn.addEventListener('input', desenharListas);
+  document.addEventListener('gerados:mudou', carregarPacotes);
+  window.addEventListener('load', carregarPacotes);
 
   /* ---------- painel ⋮: atalhos e itens reunidos ---------- */
   const painel = $('menuApp');
@@ -126,7 +192,7 @@
     const previewTile = document.createElement('button');
     previewTile.type = 'button';
     previewTile.setAttribute('data-testid', 'menu-preview');
-    previewTile.innerHTML = ico(I.preview) + '<span>Prévia</span>';
+    previewTile.innerHTML = ico(I.preview) + '<span>Exibir</span>';
     previewTile.addEventListener('click', () => { fecharPainel(); ir('preview'); });
     tiles.appendChild(previewTile);
     painel.insertBefore(tiles, painel.firstChild);
@@ -163,20 +229,15 @@
   function desenhar() {
     const v = vista(), t = tipoAtual();
     root.dataset.vista = v; root.dataset.tipo = (v === 'narracao') ? 'apresentacao' : t;
-    const tit = v === 'inicio' ? 'Início' : v === 'preview' ? 'Prévia' : ((root.dataset.tipo === 'apostila') ? 'Apostila' : 'Apresentação');
+    const tit = v === 'inicio' ? 'Início' : v === 'preview' ? 'Exibir' : ((root.dataset.tipo === 'apostila') ? 'Apostila' : 'Apresentação');
     const sub = v === 'inicio' ? '' : v === 'gerar' ? 'Gerar' : v === 'narracao' ? 'Narração' : v === 'preview' ? 'Exibição' : (root.dataset.tipo === 'apostila' ? 'Texto' : 'Roteiro');
     sel.querySelector('.cd-tt').textContent = tit; sel.querySelector('.cd-s').textContent = sub;
     sel.setAttribute('aria-label', 'Ferramenta: ' + tit + (sub ? ', ' + sub : '') + '. Abrir seletor');
     const marcado = v === 'inicio' ? 'inicio' : v === 'narracao' ? 'narracao' : v === 'preview' ? 'preview' : root.dataset.tipo;
     menu.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.alvo === marcado)));
-    const ap = root.dataset.tipo !== 'apostila';
-    bNarr.hidden = !ap;
-    [[bEditar, v === 'editar'], [bNarr, v === 'narracao'], [bPreview, v === 'preview'], [bGerar, v === 'gerar']].forEach(([b, on]) => { if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+    const ed = v === 'editar' || v === 'narracao';
+    [[bInicio, v === 'inicio'], [bApost, ed && root.dataset.tipo === 'apostila'], [bApres, ed && root.dataset.tipo !== 'apostila'], [bPreview, v === 'preview'], [bGerar, v === 'gerar']].forEach(([b, on]) => { if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
     posicionarAcoes();
-    const la = document.querySelector('#ps .la-btn, #pg .la-btn');
-    const n = la ? parseInt((la.textContent.match(/\d+/) || ['0'])[0], 10) : 0;
-    nA11y.textContent = String(n); nA11y.hidden = !n;
-    bA11y.setAttribute('aria-label', 'Acessibilidade do texto' + (n ? ': ' + n + (n === 1 ? ' item' : ' itens') : ''));
   }
   let agendado = false;
   const agendar = () => { if (agendado) return; agendado = true; requestAnimationFrame(() => { agendado = false; desenhar(); }); };

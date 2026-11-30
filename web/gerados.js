@@ -209,7 +209,7 @@ html.contraste .ger-meta{color:#fff!important}#gerBox .uso{color:#636363;font-si
     const lim = +$('gerLim').value || 10, l = (await tx('readonly', s => s.getAll())) || [];
     l.sort((a, b) => b.id - a.id);
     let total = 0;
-    const sai = l.filter((p, i) => (total += p.tam || 0, i > 0 && (i >= lim || total > LIMITE_BYTES)));
+    const sai = l.filter((p, i) => (total += p.tam || 0, !p.fixado && i > 0 && (i >= lim || total > LIMITE_BYTES)));
     for (const p of sai) await tx('readwrite', s => s.delete(p.id));
   }
   /* ---------------------------- Lista ---------------------------- */
@@ -228,9 +228,32 @@ html.contraste .ger-meta{color:#fff!important}#gerBox .uso{color:#636363;font-si
         (zip ? '<a class="btn btn-arq download" href="' + urlDe(p.id + '/' + zip.nome, zip.blob) + '" download="' + esc(zip.nome) + '">.ZIP</a>' : '') +
         outros.map(f => '<a class="file-link download" href="' + urlDe(p.id + '/' + f.nome, f.blob) + '" download="' + esc(f.nome) + '" title="' + esc(f.nome) + ' · ' + fmtTam(f.blob.size) + '">.' + f.nome.split('.').pop().toUpperCase() + (/_OpenDyslexic\.epub$/i.test(f.nome) ? ' OpenDyslexic' : '') + '</a>').join('') +
         outros.filter(f => /\.html$/i.test(f.nome)).map(f => '<button type="button" class="btn btn-arq btn-exibir" data-ver="' + p.id + '/' + esc(f.nome) + '">Exibir ' + (/^Apresentacao_/.test(f.nome) ? 'apresentação' : 'apostila') + '</button>').join('') +
-        '</td><td><button type="button" class="dan" data-del="' + p.id + '">Excluir</button></td></tr>';
+        '</td><td><button type="button" class="sec mini" data-fix="' + p.id + '" aria-pressed="' + (p.fixado ? 'true' : 'false') + '">' + (p.fixado ? 'Desafixar' : 'Fixar') + '</button> <button type="button" class="dan" data-del="' + p.id + '">Excluir</button></td></tr>';
     }).join('') + '</table>';
     uso(l.reduce((a, p) => a + p.tam, 0));
+    document.dispatchEvent(new CustomEvent('gerados:mudou'));
+  }
+  async function definirFixado(id, v) {
+    const p = await tx('readonly', s => s.get(id)); if (!p) return;
+    p.fixado = !!v;
+    await tx('readwrite', s => s.put(p));
+    listar();
+  }
+  /* Dados leves para a barra lateral (sem Blobs) */
+  async function resumos() {
+    let l = [];
+    try { l = (await tx('readonly', s => s.getAll())) || []; } catch { return []; }
+    return l.sort((a, b) => b.id - a.id).map(p => {
+      const h = (p.arquivos || []).find(f => /\.html$/i.test(f.nome));
+      return { id: p.id, nome: p.prefixo || 'Conteudo', data: p.data, fixado: !!p.fixado, html: h ? h.nome : '', zip: ((p.arquivos || []).find(f => /\.zip$/i.test(f.nome)) || {}).nome || '', busca: buscaDe(p) };
+    });
+  }
+  async function baixarPacote(id) {
+    const p = await tx('readonly', s => s.get(id)); if (!p) return;
+    const f = (p.arquivos || []).find(x => /\.zip$/i.test(x.nome)) || (p.arquivos || [])[0]; if (!f) return;
+    const u = URL.createObjectURL(f.blob), a = document.createElement('a');
+    a.href = u; a.download = f.nome; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 4000);
   }
   async function uso(total) {
     let t = total ? 'Pacotes guardados: ' + fmtTam(total) + '.' : '';
@@ -295,7 +318,23 @@ html.contraste .ger-meta{color:#fff!important}#gerBox .uso{color:#636363;font-si
     anunciarPkg('Exibindo a ' + tipoDe(b.dataset.pv) + '.');
     rolarPara(pkg);
   });
+  async function exibirPacote(id, nome) {
+    if (!prev) return;
+    let u = await mostrarPkg(id, nome);
+    const comBloco = !!u;
+    if (!u) { ocultarPkg(); u = urls.get(id + '/' + nome); }
+    if (u) {
+      abrirSecaoPrev();
+      prev.hidden = false;
+      prev.src = u;
+      if (window.Casca && typeof Casca.ir === 'function') Casca.ir('preview');
+      if (comBloco) { pkg.focus({ preventScroll: true }); anunciarPkg('Exibindo a ' + tipoDe(nome) + '. Os arquivos do pacote est\u00e3o acima da exibi\u00e7\u00e3o.'); }
+      rolarPara(comBloco ? pkg : prev);
+    }
+  }
   $('gerLista').addEventListener('click', async e => {
+    const f = e.target.closest('[data-fix]');
+    if (f) { await definirFixado(+f.dataset.fix, f.getAttribute('aria-pressed') !== 'true'); return; }
     const v = e.target.closest('[data-ver]'), d = e.target.closest('[data-del]'); if (v) fecharGer(true);
     if (v) {
       e.preventDefault();
@@ -326,7 +365,7 @@ html.contraste .ger-meta{color:#fff!important}#gerBox .uso{color:#636363;font-si
   const logEl = $('log');
   if (logEl) new MutationObserver(() => { if (/Dados locais apagados/.test(logEl.lastChild && logEl.lastChild.textContent || '')) tx('readwrite', s => s.clear()).then(() => { fecharExibicaoDoPacote(); listar(); }).catch(() => {}); }).observe(logEl, { childList: true });
   listar();
-  window.Gerados = { listar, capturar, abrir: abrirGer, fechar: fecharGer, metaHtml, temaRotulo };
+  window.Gerados = { listar, capturar, abrir: abrirGer, fechar: fecharGer, metaHtml, temaRotulo, resumos, fixar: definirFixado, exibir: exibirPacote, baixar: baixarPacote };
 })();
 /* 1.76: a apresentação sempre abre em slides. Apaga a escolha de Modo leitura gravada por versões anteriores (vale também para arquivos do Histórico). */
 try { localStorage.removeItem('conteudista.apresentacao.modo'); } catch (e) { /* sem acesso ao armazenamento */ }

@@ -1,5 +1,7 @@
 # Novidades do Conteudista
 ## 1.135 - 28/11/2026
+- **Barra lateral recolhível:** o trilho da direita foi substituído por uma barra à esquerda, com ícones, que pode ser recolhida ou exibida (no celular vira uma gaveta). Ordem: Procurar, Início, Criar, Apresentação, Apostila, Gerar arquivos e Exibir. “Prévia” passou a se chamar “Exibir”.
+- **Fixados e Recentes:** a barra lista os arquivos gerados fixados e os 5 mais recentes; cada um pode ser exibido em Exibir, baixado ou fixado. Fixados não são apagados pelo limite de pacotes. A caixa Procurar busca em tudo o que já foi gerado.
 - **Exemplo e Limpar discretos:** ficam em texto pequeno no rodapé do editor, acima da contagem; com o texto vazio aparece só Carregar exemplo, com texto aparece só Limpar.
 - **Abrir o endereço leva ao Início:** o trabalho salvo continua disponível pelos cartões e pelo seletor; links com rota (#/...) ou conteúdo (#cx=) abrem direto no editor.
 - **Questões interativas na apostila:** Inserir › Questões oferece escolha única (a–e), múltipla escolha, certo ou errado, completar lacuna e resposta aberta. No HTML, a pessoa responde e clica em Conferir; a resposta e o comentário só aparecem depois. No DOCX e no EPUB a questão sai sem o gabarito. O exemplo da apostila traz um modelo de cada tipo.
