@@ -173,7 +173,7 @@ def grupo9(amb, ctx, G):
         G.chk('9.25', 'Tag "nova": texto centralizado vertical e horizontalmente na cápsula',
               badge['display'] == 'inline-flex' and badge['alinhar'] == 'center' and badge['justificar'] == 'center'
               and badge['altura'] == '11px' and badge['vertical'] == 'middle', badge)
-        pg.evaluate("document.getElementById('ts').click()"); pg.wait_for_timeout(120)
+        pg.evaluate("Casca.ir('apresentacao')"); pg.wait_for_timeout(200)
         pg.locator('#ps .mv-bt[data-g=ins]').click(); pg.wait_for_timeout(150)
         modelos = pg.evaluate("[...document.querySelectorAll('.mv-menu:not([hidden]) [data-layout]')].map(x => x.dataset.layout)")
         G.chk('9.26', 'Celular: Inserir oferece os 25 modelos de slide', len(modelos) == 25, {'total': len(modelos), 'exemplos': modelos[:3]})

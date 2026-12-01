@@ -55,13 +55,13 @@
 
   const p = document.createElement('div');
   p.id = 'locPainel'; p.hidden = true; p.setAttribute('role', 'search'); p.setAttribute('aria-labelledby', 'frT');
-  const op = (id, txt, rot) => '<label class="lp-op" title="' + rot + '"><input type="checkbox" id="' + id + '"><span aria-hidden="true">' + txt + '</span><span class="bc-vh">' + rot + '</span></label>';
+  const op = (input, txt, rot) => '<label class="lp-op" title="' + rot + '">' + input + '<span aria-hidden="true">' + txt + '</span><span class="bc-vh">' + rot + '</span></label>';
   const ib = (id, ico, rot) => '<button type="button" class="lp-ib" id="' + id + '" aria-label="' + rot.replace(/ \(.*$/, '') + '" title="' + rot + '">' + ico + '</button>';
   p.innerHTML = '<h2 id="frT" class="bc-vh">Localizar e substituir</h2><div class="lp-w">' +
     '<button type="button" class="lp-ib lp-tg" id="frTg" aria-expanded="false" aria-controls="frTroca" aria-label="Substituir" title="Mostrar substituir (Ctrl+H)">' + IC.lado + '</button>' +
     '<div class="lp-f"><label class="bc-vh" for="frBusca">Localizar</label><input type="text" id="frBusca" placeholder="Localizar" autocomplete="off" spellcheck="false">' +
-    op('frMai', 'Aa', 'Diferenciar maiúsculas e minúsculas') + op('frPal', '<u>ab</u>', 'Palavra inteira') + op('frRx', '.*', 'Expressão regular') +
-    op('frAc', 'áa', 'Ignorar acentos e sinais (á, ç, ñ…)') + '</div>' +
+    op('<input type="checkbox" id="frMai">', 'Aa', 'Diferenciar maiúsculas e minúsculas') + op('<input type="checkbox" id="frPal">', '<u>ab</u>', 'Palavra inteira') + op('<input type="checkbox" id="frRx">', '.*', 'Expressão regular') +
+    op('<input type="checkbox" id="frAc">', 'áa', 'Ignorar acentos e sinais (á, ç, ñ…)') + '</div>' +
     '<div class="lp-ac"><p class="lp-st" id="frSt" role="status" aria-live="polite"></p>' +
     ib('frAnt', IC.cima, 'Anterior (Shift+Enter)') + ib('frProx', IC.baixo, 'Próximo (Enter)') +
     '<span class="lp-em" title="Procurar em: Texto atual">' + IC.em + '<select id="frOnde" aria-label="Procurar em"><option value="atual">Texto atual</option><option value="s">Apresentação</option><option value="g">Apostila</option><option value="n">Narração (notas)</option><option value="todos">Todos os textos</option></select></span>' +

@@ -22,7 +22,7 @@
 
   const CSS = `
 #dxGerar .dg-grade{display:grid;grid-template-columns:1fr;gap:32px;margin-top:16px}
-@media(min-width:1000px){#dxGerar .dg-grade{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(min-width:1360px){#dxGerar .dg-grade{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 #dxGerar .dg-col{display:flex;flex-direction:column;gap:16px;min-width:0}
 #dxGerar details.sx#dxDetalhes{border:1px solid var(--line,#ccc);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
 #dxGerar details.sx#dxDetalhes > summary{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;list-style:none;border-radius:6px}

@@ -1,4 +1,6 @@
 # Novidades do Conteudista
+## 1.138 - 01/12/2026
+- **Correção da publicação:** a verificação de opções passou a reconhecer as caixas do Localizar e substituir, e os testes do editor foram ajustados à nova barra lateral. Em Gerar arquivos, Detalhes do conteúdo só se divide em duas colunas em telas a partir de 1360 px, para que Layout e Licenciamento fiquem lado a lado.
 ## 1.137 - 01/12/2026
 - **Localizar e substituir dentro do editor:** caixa compacta no canto do editor, aberta pelo botão de lupa da barra, por Ctrl+F ou Ctrl+H, com contagem (1 de 3), anterior, próximo e onde procurar (texto atual, Apresentação, Apostila, Narração ou todos). No campo ficam as opções: diferenciar maiúsculas, palavra inteira, expressão regular e a nova **ignorar acentos e sinais**, que acha “ação” ao buscar “acao” (e vice-versa) e mantém o texto original na troca. A linha Substituir abre pela seta à esquerda.
 - **Procurar nos arquivos gerados:** a lupa da barra lateral é uma busca em tudo o que já foi gerado: nome, data, tipo e o texto do conteúdo. Os resultados mostram data, tipo e um trecho com as palavras destacadas; Enter abre o primeiro, as setas percorrem a lista e Esc limpa.
