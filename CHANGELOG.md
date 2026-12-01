@@ -1,4 +1,6 @@
 # Novidades do Conteudista
+## 1.142 - 01/12/2026
+- **Implementação da SPEC:** barra lateral mais leve, Narração na barra, detalhes nos recentes, botão Editar, navegação fixa, localizar/substituir aprimorado, busca nos gerados.
 ## 1.141 - 01/12/2026
 - **Voltar e avançar na ordem da aplicação:** as setas do topo agora seguem sempre Início › Apresentação › Narração › Apostila › Gerar arquivos › Exibir, independente da última tela aberta. Elas desabilitam no primeiro e no último item.
 ## 1.140 - 01/12/2026
