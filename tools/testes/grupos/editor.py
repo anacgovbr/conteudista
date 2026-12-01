@@ -109,16 +109,16 @@ def grupo9(amb, ctx, G):
             return { borda: s.borderTopWidth, fundo: s.backgroundColor,
                 altura: b.getBoundingClientRect().height };
         })""")
-        G.chk('9.29', 'Ações contextuais (Exemplo e Limpar) sem borda nem fundo; na casca nova ficam recolhidas e são acionadas pelo painel e pelo início',
-              len(acoes_texto) == 2 and all(b['borda'] == '0px' and
+        G.chk('9.29', 'Ações contextuais (Exemplo e Limpar) sem borda nem fundo e uma de cada vez: Exemplo com o texto vazio, Limpar com texto',
+              len(acoes_texto) == 2 and pg.evaluate("[document.getElementById('ex').hidden, document.getElementById('clr').hidden].filter(Boolean).length") == 1 and all(b['borda'] == '0px' and
               b['fundo'] in ('transparent', 'rgba(0, 0, 0, 0)') for b in acoes_texto), acoes_texto)
         posicao = pg.locator('#bcAcoesEdicao').evaluate("""el => ({
             foraDoSummary: !el.closest('summary'),
-            abaixoDoTitulo: !!el.previousElementSibling?.matches('summary, h2')
+            abaixoDoTitulo: !!el.closest('.mde') && !!el.nextElementSibling?.matches('.mde-st')
         })""")
-        G.chk('9.28', 'Carregar exemplo e Limpar ficam abaixo do titulo, fora do summary',
+        G.chk('9.28', 'Carregar exemplo e Limpar ficam no rodapé do editor, acima da contagem, fora do summary',
               posicao['foraDoSummary'] and posicao['abaixoDoTitulo'], posicao)
-        btns = pg.evaluate("""() => ['#btnImportar','#ex','#clr'].map(q => {
+        btns = pg.evaluate("""() => ['#btnImportar','#ex','#clr'].filter(q => !document.querySelector(q).hidden).map(q => {
           const b = document.querySelector(q), s = getComputedStyle(b);
           return { id: q, display: s.display, align: s.alignItems, justify: s.justifyContent,
             lineHeight: s.lineHeight, height: b.getBoundingClientRect().height };

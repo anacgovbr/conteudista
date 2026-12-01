@@ -23,10 +23,10 @@ def grupo5(amb, ctx, G):
     G.chk('5.3', 'CHANGELOG sem versões duplicadas e em ordem decrescente',
           len(vs) == len(set(vs)) and [tuple(map(int, v.split('.'))) for v in vs] == sorted([tuple(map(int, v.split('.'))) for v in vs], reverse=True), vs[:6])
     frase = re.compile(r'só começa (quando você apertar|com)', re.I)
-    falta = [p for p in ('web/ajuda.js', 'web/exemplo/treinamento.md', 'web/exemplo/apresentacao.md', 'README.md') if not frase.search(ler(p))]
-    G.chk('5.4', 'Ajuda, apostila, apresentação de exemplo e README descrevem que a pausa é respeitada ao mudar de slide', not falta, f'faltando em: {falta}')
-    readme = ler('README.md')
-    G.chk('5.5', 'README cita o atalho S (não M) para a narração', re.search(r'Narração\*\* \(S\)', readme) is not None and not re.search(r'Narração\*\* \(M\)', readme))
+    falta = [p for p in ('web/ajuda.js', 'web/exemplo/treinamento.md', 'web/exemplo/apresentacao.md', 'docs/especificacoes-tecnicas.md') if not frase.search(ler(p))]
+    G.chk('5.4', 'Ajuda, apostila, apresentação de exemplo e especificações técnicas descrevem que a pausa é respeitada ao mudar de slide', not falta, f'faltando em: {falta}')
+    readme = ler('docs/especificacoes-tecnicas.md')
+    G.chk('5.5', 'Especificações técnicas citam o atalho S (não M) para a narração', re.search(r'Narração\*\* \(S\)', readme) is not None and not re.search(r'Narração\*\* \(M\)', readme))
     for nome, tipo in (('web/changelog.js', 'js'), ('web/ajuda.js', 'js')):
         pass
     # sintaxe de todos os scripts da página (módulos tratados como .mjs)

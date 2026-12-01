@@ -102,6 +102,12 @@ jobs:
           touch site/.nojekyll
           ls -R site
 
+      - name: Montar a documentação (MkDocs) em site/docs
+        run: |
+          pip install "mkdocs-material==9.5.49"
+          mkdocs build --strict --site-dir site/docs
+          test -f site/docs/index.html
+
       - name: Chave do cache dos modelos
         id: chave_modelos
         env:

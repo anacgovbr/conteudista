@@ -1,5 +1,12 @@
 # Novidades do Conteudista
+## 1.136 - 01/12/2026
+- **Documentação publicada:** a documentação (MkDocs) e o novo README, desenvolvidos na versão 1.135, passam a ser publicados na página, em /docs/.
 ## 1.135 - 28/11/2026
+- **Novo README e documentação completa:** o README explica em poucas palavras para que serve o Conteudista (pesquisa e curadoria, produção de materiais e adaptação de linguagem), as regras de linguagem simples (Lei 15.263/2025) e de acessibilidade (WCAG 2.2, eMAG, NBR 17225 e LBI) e a segurança de uma aplicação sem servidor. A documentação, com navegação e busca (MkDocs Material), é publicada em /docs/ junto com a página: início rápido, instalação, como usar, cada função, configuração, segurança, API, `lac` e gerador em Python. O README anterior virou a página Especificações técnicas.
+- **Barra lateral recolhível:** o trilho da direita foi substituído por uma barra à esquerda, com ícones, que pode ser recolhida ou exibida (no celular vira uma gaveta). Ordem: Procurar, Início, Criar, Apresentação, Apostila, Gerar arquivos e Exibir. “Prévia” passou a se chamar “Exibir”.
+- **Fixados e Recentes:** a barra lista os arquivos gerados fixados e os 5 mais recentes; cada um pode ser exibido em Exibir, baixado ou fixado. Fixados não são apagados pelo limite de pacotes. A caixa Procurar busca em tudo o que já foi gerado.
+- **Exemplo e Limpar discretos:** ficam em texto pequeno no rodapé do editor, acima da contagem; com o texto vazio aparece só Carregar exemplo, com texto aparece só Limpar.
+- **Abrir o endereço leva ao Início:** o trabalho salvo continua disponível pelos cartões e pelo seletor; links com rota (#/...) ou conteúdo (#cx=) abrem direto no editor.
 - **Questões interativas na apostila:** Inserir › Questões oferece escolha única (a–e), múltipla escolha, certo ou errado, completar lacuna e resposta aberta. No HTML, a pessoa responde e clica em Conferir; a resposta e o comentário só aparecem depois. No DOCX e no EPUB a questão sai sem o gabarito. O exemplo da apostila traz um modelo de cada tipo.
 - **Localizar e substituir:** Ctrl+F no editor, Ctrl+H ou o botão de lupa abrem o painel; busca simples, por palavra inteira, diferenciando maiúsculas ou por expressão regular (com $1, $2 na troca), no texto atual, na Apresentação, na Apostila, nas notas da Narração ou em todos. Substituir tudo pode ser desfeito com Ctrl+Z.
 - **Áudio e vídeo:** `![descrição](arquivo.mp3)` ou `![descrição](video.mp4)` vira um player acessível na apostila e nos slides HTML (Inserir › Mídia).
