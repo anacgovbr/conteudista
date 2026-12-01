@@ -114,7 +114,7 @@
   const tog = mk('button', 'cd-tog', ico(I.painel));
   tog.type = 'button'; tog.id = 'cdSideTog'; tog.setAttribute('data-testid', 'side-toggle');
   const buscaBox = mk('div', 'cd-busca');
-  buscaBox.innerHTML = ico(I.busca) + '<input type="search" id="cdSideBusca" placeholder="Procurar nos gerados" aria-label="Procurar nos arquivos gerados: nome, data, tipo e texto" title="Procura em tudo o que já foi gerado: nome, data, tipo e texto" autocomplete="off" data-testid="side-busca"><span class="bc-vh" role="status" aria-live="polite"></span>';
+  buscaBox.innerHTML = ico(I.busca) + '<input type="search" id="cdSideBusca" placeholder="Procurar nos arquivos" aria-label="Procurar nos arquivos gerados: nome, data, tipo e texto" title="Procura em tudo o que já foi gerado: nome, data, tipo e texto" autocomplete="off" data-testid="side-busca"><span class="bc-vh" role="status" aria-live="polite"></span>';
   const buscaIn = buscaBox.querySelector('input'), buscaSt = buscaBox.querySelector('[role=status]');
   const buscaBt = mk('button', 'cd-si cd-bbt', ico(I.busca) + '<span class="cd-sl">Procurar</span>');
   buscaBt.type = 'button'; buscaBt.title = 'Procurar nos arquivos gerados';
