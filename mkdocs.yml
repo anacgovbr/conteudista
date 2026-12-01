@@ -1,0 +1,103 @@
+site_name: Conteudista
+site_description: Documentação do Conteudista, a ferramenta de quem produz material didático em linguagem simples e acessível.
+site_url: https://anacgovbr.github.io/conteudista/docs/
+repo_url: https://github.com/anacgovbr/conteudista
+repo_name: anacgovbr/conteudista
+edit_uri: edit/main/docs/
+docs_dir: docs
+copyright: Conteudista · ANAC
+
+exclude_docs: |
+  evidencias-anac/
+
+not_in_nav: |
+  auditoria-1.89.md
+  TESTES-SELETIVOS.md
+  exemplos/
+  decisoes/0*.md
+  linguagem-acessivel/regras/*.md
+
+theme:
+  name: material
+  language: pt-BR
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - navigation.indexes
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - toc.follow
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: blue
+      toggle:
+        icon: material/weather-night
+        name: Usar tema escuro
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: light blue
+      toggle:
+        icon: material/weather-sunny
+        name: Usar tema claro
+
+plugins:
+  - search:
+      lang: pt
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - def_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.keys
+  - pymdownx.highlight
+
+nav:
+  - Início: index.md
+  - Primeiros passos:
+      - Início rápido: inicio-rapido.md
+      - Instalação: instalacao.md
+      - Como usar: como-usar.md
+  - Funções:
+      - Interface e navegação: funcoes/interface.md
+      - Editor: funcoes/editor.md
+      - Apostila e questões: funcoes/apostila.md
+      - Apresentação: funcoes/apresentacao.md
+      - Narração: funcoes/narracao.md
+      - Acessibilidade do texto: funcoes/acessibilidade-texto.md
+      - Gerar arquivos: funcoes/gerar-arquivos.md
+      - Exibir, fixados e recentes: funcoes/exibir.md
+      - Salvar, versões e link: funcoes/salvar-versoes-link.md
+      - Leitura acessível dos arquivos: funcoes/leitura-acessivel.md
+      - Temas e licenças: funcoes/temas.md
+      - Atalhos de teclado: funcoes/atalhos.md
+  - Configuração:
+      - Configuração: configuracao.md
+      - Lista de opções: OPCOES.md
+  - Segurança e privacidade: seguranca.md
+  - Referência:
+      - Linha de comando lac: lac.md
+      - API HTTP e biblioteca: referencia/api.md
+      - Gerador em Python: referencia/gerador.md
+      - Regras de linguagem e acessibilidade: linguagem-acessivel/README.md
+      - Guia das regras: REGRAS_ACESSIBILIDADE_LINGUAGEM_SIMPLES.md
+      - Sintaxe para IA: PROMPT_GERACAO_IA.md
+  - Especificações técnicas:
+      - Especificações técnicas: especificacoes-tecnicas.md
+      - Decisões do projeto: decisoes/README.md
