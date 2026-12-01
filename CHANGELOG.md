@@ -1,4 +1,6 @@
 # Novidades do Conteudista
+## 1.141 - 01/12/2026
+- **Voltar e avançar na ordem da aplicação:** as setas do topo agora seguem sempre Início › Apresentação › Narração › Apostila › Gerar arquivos › Exibir, independente da última tela aberta. Elas desabilitam no primeiro e no último item.
 ## 1.140 - 01/12/2026
 - **Editar o conteúdo de um pacote gerado:** Fixados e Recentes ganharam um botão de lápis, e a janela Arquivos e rascunhos ganhou **Editar**. O texto da apostila e o da apresentação voltam aos editores, com nome, rodapé, layout e licença. Se os editores já têm outro texto, o Conteudista pede confirmação e guarda o texto atual em Versões do texto.
 ## 1.139 - 01/12/2026

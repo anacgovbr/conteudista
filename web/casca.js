@@ -149,9 +149,9 @@
   side.addEventListener('click', e => { if (mq.matches && e.target.closest('.cd-si:not(.cd-bbt), .cd-pk, .cd-ed') && root.dataset.side === 'aberta') aplicarSide('fechada'); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && mq.matches && root.dataset.side === 'aberta' && side.contains(document.activeElement)) { aplicarSide('fechada'); tog.focus(); } });
 
-  /* ---------- voltar / avançar entre vistas: histórico próprio, sem mexer no do navegador (rotas.js usa replaceState) ---------- */
-  const ROT = { inicio: 'Início', apresentacao: 'Apresentação', apostila: 'Apostila', narracao: 'Narração', gerar: 'Gerar arquivos', preview: 'Exibir' };
-  const pilha = []; let pPos = -1, tReg = null;
+  /* ---------- voltar / avançar entre vistas: ordem fixa da aplicação, não a última tela aberta ---------- */
+  const ORDEM = ['inicio', 'apresentacao', 'narracao', 'apostila', 'gerar', 'preview'];
+  const ROT = { inicio: 'Início', apresentacao: 'Apresentação', narracao: 'Narração', apostila: 'Apostila', gerar: 'Gerar arquivos', preview: 'Exibir' };
   const chave = () => { const v = vista(); return v === 'editar' ? tipoAtual() : v; };
   const esq = mk('div', 'cd-esq'), sign = header.querySelector('.gb-sign');
   header.insertBefore(esq, sign || header.firstChild); if (sign) esq.appendChild(sign);
@@ -160,22 +160,18 @@
   const bVoltar = navBt('cdVoltar', 'Voltar', '<path d="M15 6l-6 6 6 6"/>', -1), bAvancar = navBt('cdAvancar', 'Avançar', '<path d="M9 6l6 6-6 6"/>', 1);
   navHist.append(bVoltar, bAvancar); esq.appendChild(navHist);
   function atualizarNav() {
-    [[bVoltar, pPos - 1, 'Voltar'], [bAvancar, pPos + 1, 'Avançar']].forEach(([b, i, r]) => {
-      const alvo = pilha[i], rot = alvo ? r + ' para ' + ROT[alvo] : r;
-      b.disabled = !alvo; b.title = rot; b.setAttribute('aria-label', rot);
+    const k = chave(), i = ORDEM.indexOf(k);
+    [[bVoltar, i - 1, 'Voltar'], [bAvancar, i + 1, 'Avançar']].forEach(([b, j, r]) => {
+      const alvo = ORDEM[j], rot = alvo ? r + ' para ' + ROT[alvo] : r;
+      b.disabled = j < 0 || j >= ORDEM.length; b.title = rot; b.setAttribute('aria-label', rot);
     });
   }
-  function registrar() {
-    const k = chave(); if (pilha[pPos] === k) return;
-    pilha.splice(pPos + 1); pilha.push(k); if (pilha.length > 50) pilha.shift();
-    pPos = pilha.length - 1; atualizarNav();
-  }
   function andar(passo) {
-    const i = pPos + passo; if (!pilha[i]) return;
-    pPos = i; atualizarNav(); ir(pilha[i]);
+    const k = chave(), i = ORDEM.indexOf(k), j = i + passo;
+    if (j < 0 || j >= ORDEM.length) return;
+    ir(ORDEM[j]); atualizarNav();
   }
-  // Registra o estado já assentado logo após a mudança; sem reiniciar o prazo a cada mutação do DOM.
-  const agendarReg = () => { if (!tReg) tReg = setTimeout(() => { tReg = null; registrar(); }, 200); };
+  atualizarNav();
 
   /* ---------- fixados, recentes e busca (máquina de busca do que já foi gerado) ---------- */
   const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -343,7 +339,6 @@
     menu.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.alvo === marcado)));
     [[bInicio, v === 'inicio'], [bApost, v === 'editar' && root.dataset.tipo === 'apostila'], [bApres, v === 'editar' && root.dataset.tipo !== 'apostila'], [bNarr, v === 'narracao'], [bPreview, v === 'preview'], [bGerar, v === 'gerar']].forEach(([b, on]) => { if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
     posicionarAcoes();
-    agendarReg();
   }
   let agendado = false;
   const agendar = () => { if (agendado) return; agendado = true; requestAnimationFrame(() => { agendado = false; desenhar(); }); };
