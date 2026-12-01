@@ -1,4 +1,6 @@
 # Novidades do Conteudista
+## 1.136 - 01/12/2026
+- **Documentação publicada:** a documentação (MkDocs) e o novo README, desenvolvidos na versão 1.135, passam a ser publicados na página, em /docs/.
 ## 1.135 - 28/11/2026
 - **Novo README e documentação completa:** o README explica em poucas palavras para que serve o Conteudista (pesquisa e curadoria, produção de materiais e adaptação de linguagem), as regras de linguagem simples (Lei 15.263/2025) e de acessibilidade (WCAG 2.2, eMAG, NBR 17225 e LBI) e a segurança de uma aplicação sem servidor. A documentação, com navegação e busca (MkDocs Material), é publicada em /docs/ junto com a página: início rápido, instalação, como usar, cada função, configuração, segurança, API, `lac` e gerador em Python. O README anterior virou a página Especificações técnicas.
 - **Barra lateral recolhível:** o trilho da direita foi substituído por uma barra à esquerda, com ícones, que pode ser recolhida ou exibida (no celular vira uma gaveta). Ordem: Procurar, Início, Criar, Apresentação, Apostila, Gerar arquivos e Exibir. “Prévia” passou a se chamar “Exibir”.
