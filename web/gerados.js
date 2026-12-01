@@ -228,7 +228,7 @@ html.contraste .ger-meta{color:#fff!important}#gerBox .uso{color:#636363;font-si
         (zip ? '<a class="btn btn-arq download" href="' + urlDe(p.id + '/' + zip.nome, zip.blob) + '" download="' + esc(zip.nome) + '">.ZIP</a>' : '') +
         outros.map(f => '<a class="file-link download" href="' + urlDe(p.id + '/' + f.nome, f.blob) + '" download="' + esc(f.nome) + '" title="' + esc(f.nome) + ' · ' + fmtTam(f.blob.size) + '">.' + f.nome.split('.').pop().toUpperCase() + (/_OpenDyslexic\.epub$/i.test(f.nome) ? ' OpenDyslexic' : '') + '</a>').join('') +
         outros.filter(f => /\.html$/i.test(f.nome)).map(f => '<button type="button" class="btn btn-arq btn-exibir" data-ver="' + p.id + '/' + esc(f.nome) + '">Exibir ' + (/^Apresentacao_/.test(f.nome) ? 'apresentação' : 'apostila') + '</button>').join('') +
-        '</td><td><button type="button" class="sec mini" data-fix="' + p.id + '" aria-pressed="' + (p.fixado ? 'true' : 'false') + '">' + (p.fixado ? 'Desafixar' : 'Fixar') + '</button> <button type="button" class="dan" data-del="' + p.id + '">Excluir</button></td></tr>';
+        '</td><td><button type="button" class="sec mini" data-edit="' + p.id + '" title="Editar o conteúdo deste pacote">✎ Editar</button> <button type="button" class="sec mini" data-fix="' + p.id + '" aria-pressed="' + (p.fixado ? 'true' : 'false') + '">' + (p.fixado ? 'Desafixar' : 'Fixar') + '</button> <button type="button" class="dan" data-del="' + p.id + '">Excluir</button></td></tr>';
     }).join('') + '</table>';
     uso(l.reduce((a, p) => a + p.tam, 0));
     document.dispatchEvent(new CustomEvent('gerados:mudou'));
@@ -265,6 +265,26 @@ html.contraste .ger-meta{color:#fff!important}#gerBox .uso{color:#636363;font-si
     const u = URL.createObjectURL(f.blob), a = document.createElement('a');
     a.href = u; a.download = f.nome; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(u), 4000);
+  }
+  /* Editar: leva o conteúdo (.md) de um pacote guardado de volta aos editores */
+  async function editarPacote(id) {
+    const p = await tx('readonly', s => s.get(id)); if (!p) return;
+    const lerMd = async re => { const f = (p.arquivos || []).find(x => re.test(x.nome) && /\.md$/i.test(x.nome) && x.blob); return f ? f.blob.text() : ''; };
+    const nome = p.prefixo || 'Conteudo';
+    const sep = typeof separarLicencaMarkdown === 'function' ? separarLicencaMarkdown : t => ({ texto: t, licenca: '' });
+    const pg = sep(await lerMd(/^(Apostila|Treinamento)_/)), ps = sep(await lerMd(/^Apresentacao_/));
+    if (!pg.texto.trim() && !ps.texto.trim()) { logApp('Este pacote não tem texto (.md) para editar.', 'wa'); return; }
+    const g0 = $('g') ? $('g').value : '', s0 = $('s') ? $('s').value : '';
+    const novoG = pg.texto.replace(/\s+$/, '\n'), novoS = ps.texto.replace(/^\s+/, '');
+    if ((g0.trim() || s0.trim()) && (g0 !== novoG || s0 !== novoS)) {
+      const ok = window.Dialogo ? await Dialogo.confirmar({ titulo: 'Editar “' + nome + '”?', descricao: 'O conteúdo atual dos editores será guardado em Versões do texto e substituído pelo texto deste pacote.', rotulo: 'Editar' }) : confirm('Substituir o conteúdo dos editores pelo texto de “' + nome + '”?');
+      if (!ok) return;
+      try { if (window.Hist && Hist.registrar) await Hist.registrar('antes', 'Antes de editar “' + nome + '”'); } catch { /* sem histórico */ }
+    }
+    fecharGer(true);
+    aplicar({ g: novoG, s: novoS, p: p.prefixo || '', r: p.rodape || '', b: $('bar') ? $('bar').value : '', licenca: pg.licenca || ps.licenca || '', tema: p.tema || '' });
+    if (window.Casca && Casca.ir) Casca.ir(novoS.trim() ? 'apresentacao' : 'apostila');
+    logApp('Conteúdo de “' + nome + '” aberto para edição. Gere os arquivos de novo para criar um novo pacote.', 'ok');
   }
   async function uso(total) {
     let t = total ? 'Pacotes guardados: ' + fmtTam(total) + '.' : '';
@@ -344,6 +364,8 @@ html.contraste .ger-meta{color:#fff!important}#gerBox .uso{color:#636363;font-si
     }
   }
   $('gerLista').addEventListener('click', async e => {
+    const ed = e.target.closest('[data-edit]');
+    if (ed) { await editarPacote(+ed.dataset.edit); return; }
     const f = e.target.closest('[data-fix]');
     if (f) { await definirFixado(+f.dataset.fix, f.getAttribute('aria-pressed') !== 'true'); return; }
     const v = e.target.closest('[data-ver]'), d = e.target.closest('[data-del]'); if (v) fecharGer(true);
@@ -376,7 +398,7 @@ html.contraste .ger-meta{color:#fff!important}#gerBox .uso{color:#636363;font-si
   const logEl = $('log');
   if (logEl) new MutationObserver(() => { if (/Dados locais apagados/.test(logEl.lastChild && logEl.lastChild.textContent || '')) tx('readwrite', s => s.clear()).then(() => { fecharExibicaoDoPacote(); listar(); }).catch(() => {}); }).observe(logEl, { childList: true });
   listar();
-  window.Gerados = { listar, capturar, abrir: abrirGer, fechar: fecharGer, metaHtml, temaRotulo, resumos, fixar: definirFixado, exibir: exibirPacote, baixar: baixarPacote };
+  window.Gerados = { listar, capturar, abrir: abrirGer, fechar: fecharGer, metaHtml, temaRotulo, resumos, fixar: definirFixado, exibir: exibirPacote, baixar: baixarPacote, editar: editarPacote };
 })();
 /* 1.76: a apresentação sempre abre em slides. Apaga a escolha de Modo leitura gravada por versões anteriores (vale também para arquivos do Histórico). */
 try { localStorage.removeItem('conteudista.apresentacao.modo'); } catch (e) { /* sem acesso ao armazenamento */ }

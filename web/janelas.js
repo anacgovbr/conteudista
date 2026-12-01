@@ -658,7 +658,7 @@ html.contraste .jn-mn .jn-mi,html.contraste .jn-sw{color:#fff!important}
     aoClique: e => {
       const t = e.target.closest ? e.target.closest('button,a') : null; if (!t) return;
       if (t.id === 'jnHExcluir') pedirExcluirHist();
-      else if (t.matches('[data-ver]')) hist.fechar(true);     // Exibir leva a pre-visualizacao na pagina
+      else if (t.matches('[data-ver], [data-edit]')) hist.fechar(true);     // Exibir e Editar levam ao conteudo na pagina
     }
   });
   hist.titulo('Hist\u00f3rico de arquivos');

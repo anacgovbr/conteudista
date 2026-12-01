@@ -19,9 +19,10 @@ A barra à esquerda reúne a navegação. Clique no ícone de painel, no topo da
 | **Fixados** | Pacotes que você fixou. Não são apagados pelo limite de pacotes guardados. |
 | **Recentes** | Os 5 últimos pacotes gerados. |
 
-Em Fixados e Recentes, cada item tem três ações:
+Em Fixados e Recentes, cada item tem quatro ações:
 
 - **Clique no nome:** exibe o pacote em **Exibir**.
+- **Editar** (lápis): abre o texto do pacote nos editores, para você alterar e gerar de novo. Veja [Exibir, fixados e recentes](exibir.md#editar-um-pacote-guardado).
 - **Baixar:** baixa o ZIP do pacote.
 - **Fixar** ou **Desafixar**.
 

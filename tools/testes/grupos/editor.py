@@ -309,6 +309,30 @@ def grupo9(amb, ctx, G):
               alinhamento['ladoLado'] and alinhamento['largura'] >= 220 and
               alinhamento['altura'] >= 48 and alinhamento['dentro'] and
               alinhamento['semRolagem'], alinhamento)
+        # 1.140: Editar leva o texto de um pacote guardado de volta aos editores (barra lateral e Histórico)
+        pgd.evaluate("""async () => {
+            const r = indexedDB.open('conteudista_arquivos', 1);
+            r.onupgradeneeded = () => r.result.createObjectStore('pacotes', { keyPath: 'id', autoIncrement: true });
+            const db = await new Promise(ok => r.onsuccess = () => ok(r.result));
+            await new Promise(ok => { const t = db.transaction('pacotes', 'readwrite');
+                t.objectStore('pacotes').put({ prefixo: 'Pacote editavel', rodape: 'Rod', data: Date.now(), tam: 10, tema: 'govbr', arquivos: [
+                    { nome: 'Apostila_P.md', blob: new Blob(['# Titulo salvo\\n\\nCorpo salvo.\\n']) }, { nome: 'Apostila_P.html', blob: new Blob(['<p>x</p>']) }] });
+                t.oncomplete = ok; });
+            db.close(); await Gerados.listar();
+        }""")
+        pgd.locator('#cdSide .cd-ed').first.wait_for(state='visible', timeout=10000)
+        pgd.locator('#cdSide .cd-ed').first.click(); pgd.wait_for_timeout(600)
+        edicao = pgd.evaluate("({ vista: Casca.vista(), g: document.getElementById('g').value, pref: document.getElementById('pref').value, rod: document.getElementById('rod').value })")
+        G.chk('9.37', 'Editar (barra lateral) abre o texto do pacote no editor, com nome e rodapé',
+              edicao['vista'] == 'editar' and edicao['g'].startswith('# Titulo salvo') and edicao['pref'] == 'Pacote editavel' and edicao['rod'] == 'Rod', edicao)
+        pgd.evaluate("(() => { const a = document.getElementById('g'); a.value = 'Outro texto'; a.dispatchEvent(new Event('input', { bubbles: true })); })()")
+        pgd.evaluate("Casca.ir('gerar')"); pgd.wait_for_timeout(300)
+        pgd.click('#btnHistorico'); pgd.locator('button[data-edit]').first.wait_for(state='visible', timeout=10000)
+        pgd.locator('button[data-edit]').first.click()
+        pgd.locator('dialog[open] button', has_text='Editar').first.click(); pgd.wait_for_timeout(700)
+        historico = pgd.evaluate("({ vista: Casca.vista(), g: document.getElementById('g').value })")
+        G.chk('9.38', 'Editar (Histórico de arquivos) pede confirmação e troca o texto dos editores',
+              historico['vista'] == 'editar' and historico['g'].startswith('# Titulo salvo'), historico)
         desktop.close()
         pg.close()
     finally:

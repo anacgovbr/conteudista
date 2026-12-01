@@ -24,6 +24,14 @@ Cada geração é guardada no navegador (IndexedDB). O pacote leva:
 | **Procurar** (barra lateral) | Busca em todos os pacotes por nome, data, layout, rodapé, narração e tipo de arquivo. Acentos e maiúsculas não importam. |
 | **⋮ › Histórico › Gerações** | A janela **Arquivos e rascunhos**, com a lista completa, busca, **Fixar**, **Excluir**, **Apagar todos** e o limite de pacotes. |
 
+## Editar um pacote guardado
+
+Para mexer no conteúdo de um pacote que você já gerou, clique no **lápis** (Editar) em **Fixados** ou **Recentes**, ou em **Editar** na janela **Arquivos e rascunhos**.
+
+- O texto da apostila e o da apresentação voltam aos editores, com o nome, o rodapé, o layout e a licença do pacote.
+- Se os editores já tiverem outro texto, o Conteudista pede confirmação e guarda o texto atual em **Versões do texto** antes de trocar.
+- Depois de editar, use **Gerar arquivos** de novo. O resultado é um pacote novo; o antigo continua guardado.
+
 ## Fixar
 
 Fixe um pacote pelo alfinete, na barra lateral, ou por **Fixar**, na janela Arquivos e rascunhos.

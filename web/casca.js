@@ -146,7 +146,7 @@
   tog.addEventListener('click', () => aplicarSide(root.dataset.side === 'aberta' ? 'fechada' : 'aberta'));
   const abrirBusca = () => { if (root.dataset.side !== 'aberta') aplicarSide('aberta'); buscaIn.focus(); };
   buscaBt.addEventListener('click', abrirBusca);
-  side.addEventListener('click', e => { if (mq.matches && e.target.closest('.cd-si:not(.cd-bbt), .cd-pk') && root.dataset.side === 'aberta') aplicarSide('fechada'); });
+  side.addEventListener('click', e => { if (mq.matches && e.target.closest('.cd-si:not(.cd-bbt), .cd-pk, .cd-ed') && root.dataset.side === 'aberta') aplicarSide('fechada'); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && mq.matches && root.dataset.side === 'aberta' && side.contains(document.activeElement)) { aplicarSide('fechada'); tog.focus(); } });
 
   /* ---------- voltar / avançar entre vistas: histórico próprio, sem mexer no do navegador (rotas.js usa replaceState) ---------- */
@@ -216,12 +216,14 @@
     const sn = q ? trecho(r, q) : '';
     nome.innerHTML = '<span class="cd-rn">' + (q ? realcar(r.nome, q) : esc(r.nome)) + '</span><span class="cd-rm">' + esc(meta) + '</span>' + (sn ? '<span class="cd-rt">' + sn + '</span>' : '');
     nome.addEventListener('click', () => { if (window.Gerados && r.html) Gerados.exibir(r.id, r.html); else if (window.Gerados) Gerados.baixar(r.id); });
+    const editar = mk('button', 'cd-pa cd-ed', ico(I.editar)); editar.type = 'button'; editar.title = 'Editar ' + r.nome; editar.setAttribute('aria-label', 'Editar ' + r.nome);
+    editar.addEventListener('click', () => window.Gerados && Gerados.editar(r.id));
     const baixar = mk('button', 'cd-pa', ico(I.baixar)); baixar.type = 'button'; baixar.title = 'Baixar ' + r.nome; baixar.setAttribute('aria-label', 'Baixar ' + r.nome);
     baixar.addEventListener('click', () => window.Gerados && Gerados.baixar(r.id));
     const fix = mk('button', 'cd-pa', ico(I.pin)); fix.type = 'button';
     const rf = (r.fixado ? 'Desafixar ' : 'Fixar ') + r.nome; fix.title = rf; fix.setAttribute('aria-label', rf); fix.setAttribute('aria-pressed', String(r.fixado));
     fix.addEventListener('click', () => window.Gerados && Gerados.fixar(r.id, !r.fixado));
-    li.append(nome, baixar, fix); return li;
+    li.append(nome, editar, baixar, fix); return li;
   };
   const preencher = (ul, itens, vazio, q) => {
     ul.textContent = '';
