@@ -93,7 +93,7 @@ html.contraste .mv-menu .mv-it .mv-ic{color:#fff}
     if (el.matches('.mv-grp,.mv-quebra,.sep,.sp')) return null;
     if (el.matches('[data-m]')) return 'modo';
     const t = rot(el);
-    if (el.matches('.la-btn,.hbtn,.jn-cmpbtn') || /^Tela cheia/.test(t)) return 'extra';
+    if (el.matches('.la-btn,.hbtn,.jn-cmpbtn,.lp-tbbt') || /^Tela cheia/.test(t)) return 'extra';
     if (el.tagName === 'BUTTON' && MANTER.test(t)) return 'manter';
     for (const g of GRUPOS) if (g.re && g.re.test(t)) return g.id;
     return el.matches('button,select') ? 'mais' : null;

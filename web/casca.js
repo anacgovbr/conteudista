@@ -114,10 +114,10 @@
   const tog = mk('button', 'cd-tog', ico(I.painel));
   tog.type = 'button'; tog.id = 'cdSideTog'; tog.setAttribute('data-testid', 'side-toggle');
   const buscaBox = mk('div', 'cd-busca');
-  buscaBox.innerHTML = ico(I.busca) + '<input type="search" id="cdSideBusca" placeholder="Procurar" aria-label="Procurar nos arquivos gerados" autocomplete="off" data-testid="side-busca">';
-  const buscaIn = buscaBox.querySelector('input');
+  buscaBox.innerHTML = ico(I.busca) + '<input type="search" id="cdSideBusca" placeholder="Procurar nos gerados" aria-label="Procurar nos arquivos gerados: nome, data, tipo e texto" title="Procura em tudo o que já foi gerado: nome, data, tipo e texto" autocomplete="off" data-testid="side-busca"><span class="bc-vh" role="status" aria-live="polite"></span>';
+  const buscaIn = buscaBox.querySelector('input'), buscaSt = buscaBox.querySelector('[role=status]');
   const buscaBt = mk('button', 'cd-si cd-bbt', ico(I.busca) + '<span class="cd-sl">Procurar</span>');
-  buscaBt.type = 'button'; buscaBt.title = 'Procurar';
+  buscaBt.type = 'button'; buscaBt.title = 'Procurar nos arquivos gerados';
   const bInicio = sb('cdSInicio', 'Início', I.inicio, () => ir('inicio'), 'side-inicio');
   const bCriar = sb('cdSCriar', 'Criar', I.criar, () => { ir('inicio'); setTimeout(() => { const c = document.querySelector('#boasVindas .bv-card button'); if (c) c.focus(); }, 60); }, 'side-criar');
   const bApres = sb('cdSApresentacao', 'Apresentação', I.apres, () => ir('apresentacao'), 'side-apresentacao');
@@ -148,13 +148,73 @@
   side.addEventListener('click', e => { if (mq.matches && e.target.closest('.cd-si:not(.cd-bbt), .cd-pk') && root.dataset.side === 'aberta') aplicarSide('fechada'); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && mq.matches && root.dataset.side === 'aberta' && side.contains(document.activeElement)) { aplicarSide('fechada'); tog.focus(); } });
 
-  /* ---------- fixados, recentes e busca (pacotes gerados) ---------- */
+  /* ---------- voltar / avançar entre vistas: histórico próprio, sem mexer no do navegador (rotas.js usa replaceState) ---------- */
+  const ROT = { inicio: 'Início', apresentacao: 'Apresentação', apostila: 'Apostila', narracao: 'Narração', gerar: 'Gerar arquivos', preview: 'Exibir' };
+  const pilha = []; let pPos = -1, tReg = null;
+  const chave = () => { const v = vista(); return v === 'editar' ? tipoAtual() : v; };
+  const esq = mk('div', 'cd-esq'), sign = header.querySelector('.gb-sign');
+  header.insertBefore(esq, sign || header.firstChild); if (sign) esq.appendChild(sign);
+  const navHist = mk('nav', 'cd-hist'); navHist.setAttribute('aria-label', 'Voltar e avançar');
+  const navBt = (id, rot, d, passo) => { const b = mk('button', '', ico(d)); b.type = 'button'; b.id = id; b.setAttribute('aria-label', rot); b.title = rot; b.addEventListener('click', () => andar(passo)); return b; };
+  const bVoltar = navBt('cdVoltar', 'Voltar', '<path d="M15 6l-6 6 6 6"/>', -1), bAvancar = navBt('cdAvancar', 'Avançar', '<path d="M9 6l6 6-6 6"/>', 1);
+  navHist.append(bVoltar, bAvancar); esq.appendChild(navHist);
+  function atualizarNav() {
+    [[bVoltar, pPos - 1, 'Voltar'], [bAvancar, pPos + 1, 'Avançar']].forEach(([b, i, r]) => {
+      const alvo = pilha[i], rot = alvo ? r + ' para ' + ROT[alvo] : r;
+      b.disabled = !alvo; b.title = rot; b.setAttribute('aria-label', rot);
+    });
+  }
+  function registrar() {
+    const k = chave(); if (pilha[pPos] === k) return;
+    pilha.splice(pPos + 1); pilha.push(k); if (pilha.length > 50) pilha.shift();
+    pPos = pilha.length - 1; atualizarNav();
+  }
+  function andar(passo) {
+    const i = pPos + passo; if (!pilha[i]) return;
+    pPos = i; atualizarNav(); ir(pilha[i]);
+  }
+  // Registra o estado já assentado logo após a mudança; sem reiniciar o prazo a cada mutação do DOM.
+  const agendarReg = () => { if (!tReg) tReg = setTimeout(() => { tReg = null; registrar(); }, 200); };
+
+  /* ---------- fixados, recentes e busca (máquina de busca do que já foi gerado) ---------- */
   const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   let pacotes = [];
-  const linhaPkg = r => {
-    const li = mk('li', 'cd-pi');
-    const nome = mk('button', 'cd-pk'); nome.type = 'button'; nome.textContent = r.nome;
-    nome.title = r.nome + ' (' + new Date(r.data).toLocaleString('pt-BR') + '): exibir';
+  const realcar = (s, q) => {
+    const n = norm(s), m = [];
+    q.forEach(w => { for (let i = n.indexOf(w); i >= 0; i = n.indexOf(w, i + w.length)) m.push([i, i + w.length]); });
+    m.sort((a, b) => a[0] - b[0]);
+    let out = '', k = 0;
+    m.forEach(([a, b]) => { if (a < k) return; out += esc(s.slice(k, a)) + '<mark>' + esc(s.slice(a, b)) + '</mark>'; k = b; });
+    return out + esc(s.slice(k));
+  };
+  const trecho = (r, q) => {
+    let i = -1;
+    for (const w of q) { i = r.textoN.indexOf(w); if (i >= 0) break; }
+    if (i < 0) return '';
+    const ini = Math.max(0, i - 40), fim = Math.min(r.texto.length, i + 100);
+    return (ini > 0 ? '…' : '') + realcar(r.texto.slice(ini, fim), q) + (fim < r.texto.length ? '…' : '');
+  };
+  // Nome vale mais que os metadados, que valem mais que o texto; todas as palavras precisam aparecer.
+  const pontuar = (r, q) => {
+    const nome = norm(r.nome), meta = norm(r.busca);
+    let s = 0;
+    for (const w of q) {
+      const p = (nome.includes(w) ? 3 : 0) + (meta.includes(w) ? 2 : 0) + (r.textoN.includes(w) ? 1 : 0);
+      if (!p) return 0;
+      s += p;
+    }
+    return s;
+  };
+  const linhaPkg = (r, q) => {
+    const li = mk('li', 'cd-pi' + (q ? ' cd-ri' : ''));
+    const nome = mk('button', 'cd-pk' + (q ? ' cd-rk' : '')); nome.type = 'button';
+    const quando = new Date(r.data).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+    nome.title = r.nome + ' (' + quando + '): exibir';
+    if (q) {
+      const sn = trecho(r, q);
+      nome.innerHTML = '<span class="cd-rn">' + realcar(r.nome, q) + '</span><span class="cd-rm">' + esc(quando + ((r.tipos || []).length ? ' · ' + r.tipos.join(' e ') : '')) + '</span>' + (sn ? '<span class="cd-rt">' + sn + '</span>' : '');
+    } else nome.textContent = r.nome;
     nome.addEventListener('click', () => { if (window.Gerados && r.html) Gerados.exibir(r.id, r.html); else if (window.Gerados) Gerados.baixar(r.id); });
     const baixar = mk('button', 'cd-pa', ico(I.baixar)); baixar.type = 'button'; baixar.title = 'Baixar ' + r.nome; baixar.setAttribute('aria-label', 'Baixar ' + r.nome);
     baixar.addEventListener('click', () => window.Gerados && Gerados.baixar(r.id));
@@ -163,21 +223,47 @@
     fix.addEventListener('click', () => window.Gerados && Gerados.fixar(r.id, !r.fixado));
     li.append(nome, baixar, fix); return li;
   };
-  const preencher = (ul, itens, vazio) => {
+  const preencher = (ul, itens, vazio, q) => {
     ul.textContent = '';
     if (!itens.length) { const li = mk('li', 'cd-vazio'); li.textContent = vazio; ul.appendChild(li); return; }
-    itens.forEach(r => ul.appendChild(linhaPkg(r)));
+    itens.forEach(r => ul.appendChild(linhaPkg(r, q)));
   };
+  const titRes = secRes.querySelector('.cd-gt');
+  let tAnuncio = null;
   function desenharListas() {
     const q = norm(buscaIn.value).trim().split(/\s+/).filter(Boolean);
     const buscando = q.length > 0;
     secRes.hidden = !buscando; secFix.hidden = buscando; secRec.hidden = buscando;
-    if (buscando) { preencher(listaRes, pacotes.filter(r => { const t = norm(r.busca + ' ' + r.nome); return q.every(w => t.includes(w)); }), 'Nada encontrado.'); return; }
+    clearTimeout(tAnuncio);
+    if (buscando) {
+      const achados = pacotes.map(r => [r, pontuar(r, q)]).filter(x => x[1]).sort((a, b) => b[1] - a[1] || b[0].id - a[0].id).map(x => x[0]);
+      titRes.textContent = 'Resultados (' + achados.length + ')';
+      preencher(listaRes, achados, pacotes.length ? 'Nada encontrado nos arquivos gerados.' : 'Nenhum arquivo gerado ainda.', q);
+      tAnuncio = setTimeout(() => { buscaSt.textContent = achados.length ? achados.length + (achados.length === 1 ? ' resultado.' : ' resultados.') : 'Nada encontrado.'; }, 400);
+      return;
+    }
+    buscaSt.textContent = '';
     preencher(listaFix, pacotes.filter(r => r.fixado), 'Nenhum arquivo fixado.');
     preencher(listaRec, pacotes.slice(0, 5), 'Nenhum arquivo gerado ainda.');
   }
-  async function carregarPacotes() { pacotes = window.Gerados && Gerados.resumos ? await Gerados.resumos() : []; desenharListas(); }
+  async function carregarPacotes() {
+    const l = window.Gerados && Gerados.resumos ? await Gerados.resumos() : [];
+    pacotes = l.map(r => Object.assign(r, { texto: r.texto || '', textoN: norm(r.texto || '') }));
+    desenharListas();
+  }
   buscaIn.addEventListener('input', desenharListas);
+  buscaIn.addEventListener('keydown', e => {
+    const prim = listaRes.querySelector('.cd-pk');
+    if (e.key === 'Enter' && prim && !secRes.hidden) { e.preventDefault(); prim.click(); }
+    else if (e.key === 'ArrowDown' && prim && !secRes.hidden) { e.preventDefault(); prim.focus(); }
+    else if (e.key === 'Escape' && buscaIn.value) { e.preventDefault(); e.stopPropagation(); buscaIn.value = ''; desenharListas(); }
+  });
+  listaRes.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const l = [...listaRes.querySelectorAll('.cd-pk')], i = l.indexOf(document.activeElement); if (i < 0) return;
+    e.preventDefault();
+    if (e.key === 'ArrowUp' && i === 0) buscaIn.focus(); else (l[i + (e.key === 'ArrowDown' ? 1 : -1)] || l[i]).focus();
+  });
   document.addEventListener('gerados:mudou', carregarPacotes);
   window.addEventListener('load', carregarPacotes);
 
@@ -209,6 +295,24 @@
       b.removeAttribute('style'); b.classList.remove('sec', 'mini'); painel.appendChild(b);
       b.addEventListener('click', () => setTimeout(fecharPainel, 0));
     });
+    // Itens de texto do painel ganham o mesmo ícone de linha dos demais (troca o símbolo inicial, como ★ ou ▶)
+    const ICM = {
+      btnNews: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/>',
+      btnTour: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z"/>',
+      btnHelp: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.4M12 17h.01"/>',
+      btnKeys: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7.5 14h9"/>',
+      btnVlibras: '<path d="M8 12.5V6a1.5 1.5 0 0 1 3 0v5.5M11 11V4.5a1.5 1.5 0 0 1 3 0V11M14 11V6a1.5 1.5 0 0 1 3 0v7.5a6.5 6.5 0 0 1-6.5 6.5h-.3a6 6 0 0 1-4.6-2.2L3.8 15.6a1.5 1.5 0 0 1 2.2-2L8 15.5"/>',
+      btnComoFunciona: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+      btnContraste: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',
+      btnRestaurar: '<path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/>'
+    };
+    const iconizar = () => Object.entries(ICM).forEach(([id, d]) => {
+      const b = $(id); if (!b || !painel.contains(b) || b.querySelector(':scope > svg')) return;
+      const t = [...b.childNodes].find(n => n.nodeType === 3 && n.textContent.trim());
+      if (t) t.textContent = t.textContent.replace(/^[^\p{L}\p{N}]+/u, '');
+      b.insertAdjacentHTML('afterbegin', ico(d));
+    });
+    iconizar(); window.addEventListener('load', iconizar);
   }
 
   /* Exemplo / Limpar: discretos, dentro do editor visível, acima da contagem; um ou outro conforme o texto */
@@ -238,6 +342,7 @@
     const ed = v === 'editar' || v === 'narracao';
     [[bInicio, v === 'inicio'], [bApost, ed && root.dataset.tipo === 'apostila'], [bApres, ed && root.dataset.tipo !== 'apostila'], [bPreview, v === 'preview'], [bGerar, v === 'gerar']].forEach(([b, on]) => { if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
     posicionarAcoes();
+    agendarReg();
   }
   let agendado = false;
   const agendar = () => { if (agendado) return; agendado = true; requestAnimationFrame(() => { agendado = false; desenhar(); }); };

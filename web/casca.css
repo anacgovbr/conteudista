@@ -48,6 +48,21 @@ html body>header nav#menuApp .cd-tiles button{display:flex;flex-direction:column
 html body>header nav#menuApp .cd-tiles button:hover{background:var(--c-primaria-suave)}
 html body>header nav#menuApp .cd-grupo{font-size:13px;font-weight:700;color:var(--c-texto-2);padding:10px 14px 2px}
 html body>header nav#menuApp #bcPref{padding:8px 14px}
+/* govbr.css (#menuApp[data-painel]) é mais específico e estreitava o painel em grade, cortando o conteúdo no computador */
+html body>header nav#menuApp[data-painel]{position:fixed;inset:56px 12px auto auto;display:flex;flex-direction:column;flex-wrap:nowrap;width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 72px);overflow-x:hidden;overflow-y:auto;padding:12px;gap:2px;border-radius:24px}
+html body>header nav#menuApp[data-painel] .cd-tiles button{min-width:0;padding:0 4px}
+html body>header nav#menuApp[data-painel]>button .cd-i{width:22px;height:22px}
+html body>header nav#menuApp #btnNews .pt{position:static;margin-left:auto}
+html body>header nav#menuApp #btnComoFunciona{position:static;width:100%;height:auto;margin:0;overflow:visible;clip:auto;white-space:normal}
+html body>header nav#menuApp #btnComoFunciona svg{width:22px;height:22px;flex:none}
+
+/* ---------- voltar / avançar ---------- */
+html body>header .cd-esq{grid-column:1;grid-row:1;display:flex;align-items:center;gap:16px;min-width:0;justify-self:start}
+html body>header .cd-hist{display:flex;align-items:center;gap:2px;flex:none}
+html body>header .cd-hist button{width:32px;min-width:32px;height:32px;min-height:32px;max-height:32px;margin:0;padding:0;border:0;border-radius:16px;background:transparent;color:var(--c-texto-2);display:inline-flex;align-items:center;justify-content:center;box-shadow:none;cursor:pointer}
+html body>header .cd-hist button:not(:disabled):hover{background:var(--c-primaria-suave);color:var(--c-primaria-hover)}
+html body>header .cd-hist button:disabled{opacity:.35;cursor:default;background:transparent}
+html body>header .cd-hist .cd-i{width:20px;height:20px;stroke-width:2}
 
 /* ---------- conteúdo ---------- */
 html body main#conteudo{max-width:none;width:auto;margin:0;padding:0 24px 24px;box-sizing:border-box}
@@ -85,6 +100,12 @@ html[data-vista="inicio"] #rail{display:none}
 #cdSide .cd-pa[aria-pressed="true"]{color:var(--c-primaria-hover)}
 #cdSide .cd-pa[aria-pressed="true"] .cd-i{fill:currentColor}
 #cdSide .cd-vazio{margin:2px 12px;font-size:13px;color:var(--c-texto-2)}
+#cdSide .cd-ri{align-items:flex-start}
+#cdSide .cd-rk{display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;gap:2px;height:auto;min-height:44px;max-height:none;padding:6px 10px;white-space:normal}
+#cdSide .cd-rn{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#cdSide .cd-rm{font:500 12px/1.3 var(--c-fonte);color:var(--c-texto-2)}
+#cdSide .cd-rt{font:400 12.5px/1.35 var(--c-fonte);color:var(--c-texto-2);display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+#cdSide mark{background:var(--c-primaria-suave);color:var(--c-texto);border-radius:3px;padding:0 1px;font-weight:700}
 html[data-side="fechada"] #cdSide{align-items:center;padding:10px 6px}
 html[data-side="fechada"] #cdSide .cd-sgrp{width:100%}
 html[data-side="fechada"] #cdSide .cd-si{justify-content:center;padding:0}
@@ -191,6 +212,8 @@ html[data-anonimo] body>header nav#menuApp .cd-grupo{color:#fff!important}
   html body>header nav#menuApp .cd-tiles{grid-template-columns:repeat(2,1fr)}
   #cdSeletor{grid-column:2}
   html body>header nav#menuApp{top:52px;right:8px;max-height:calc(100dvh - 64px)}
+  html body>header nav#menuApp[data-painel]{inset:52px 8px auto auto;max-height:calc(100dvh - 64px)}
+  html body>header .cd-esq{gap:8px}
   html body main#conteudo{padding:0 16px 24px}
   html[data-vista="inicio"] main#conteudo{padding:16px 16px 24px}
   #boasVindas>h3{font-size:28px}
@@ -210,7 +233,8 @@ html[data-anonimo] body>header nav#menuApp .cd-grupo{color:#fff!important}
   html[data-vista="narracao"] #secLoc{padding:12px 16px 24px}
   #painelImportar{border-radius:28px 28px 0 0}
 }
-@media print{#cdSide,#cdSeletor,.cd-menu{display:none!important}html body{padding:0}}
+@media (max-width:480px){html body>header .gb-sign b{display:none}}
+@media print{#cdSide,#cdSeletor,.cd-menu,.cd-hist{display:none!important}html body{padding:0}}
 /* vista Início forçada (a pessoa voltou ao Início com conteúdo aberto) */
 html[data-vista="inicio"] #secCriar #boasVindas{display:flex!important}
 html[data-vista="inicio"] #secCriar #editorArea{display:none!important}

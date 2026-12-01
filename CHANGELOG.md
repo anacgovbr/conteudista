@@ -1,4 +1,9 @@
 # Novidades do Conteudista
+## 1.137 - 01/12/2026
+- **Localizar e substituir dentro do editor:** caixa compacta no canto do editor, aberta pelo botão de lupa da barra, por Ctrl+F ou Ctrl+H, com contagem (1 de 3), anterior, próximo e onde procurar (texto atual, Apresentação, Apostila, Narração ou todos). No campo ficam as opções: diferenciar maiúsculas, palavra inteira, expressão regular e a nova **ignorar acentos e sinais**, que acha “ação” ao buscar “acao” (e vice-versa) e mantém o texto original na troca. A linha Substituir abre pela seta à esquerda.
+- **Procurar nos arquivos gerados:** a lupa da barra lateral é uma busca em tudo o que já foi gerado: nome, data, tipo e o texto do conteúdo. Os resultados mostram data, tipo e um trecho com as palavras destacadas; Enter abre o primeiro, as setas percorrem a lista e Esc limpa.
+- **Voltar e avançar:** setas discretas no topo, ao lado da marca, percorrem as telas visitadas na aplicação (Início, Apresentação, Apostila, Narração, Gerar arquivos e Exibir), sem sair da página.
+- **Painel Mais opções:** no computador, o painel aparece inteiro, sem corte nem rolagem lateral, e todos os itens têm ícone alinhado.
 ## 1.136 - 01/12/2026
 - **Documentação publicada:** a documentação (MkDocs) e o novo README, desenvolvidos na versão 1.135, passam a ser publicados na página, em /docs/.
 ## 1.135 - 28/11/2026

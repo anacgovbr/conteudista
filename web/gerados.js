@@ -239,14 +239,25 @@ html.contraste .ger-meta{color:#fff!important}#gerBox .uso{color:#636363;font-si
     await tx('readwrite', s => s.put(p));
     listar();
   }
-  /* Dados leves para a barra lateral (sem Blobs) */
+  /* Dados leves para a barra lateral (sem Blobs): metadados, tipos e o texto dos .md para a busca */
+  const limparMd = s => String(s || '').replace(/!\[[^\]]*\]\([^)]*\)/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\]\([^)]*\)/g, ']')
+    .replace(/^\s*(?:[-+*]|\d+\.)\s+/gm, '').replace(/[#*_`>|~[\]]+/g, ' ').replace(/\s+/g, ' ').trim();
+  async function textoDe(p) {
+    let t = '';
+    for (const f of (p.arquivos || []).filter(x => /\.md$/i.test(x.nome) && x.blob)) {
+      try { t += ' ' + limparMd(await f.blob.text()); } catch { /* sem texto */ }
+      if (t.length > 200000) break;
+    }
+    return t.slice(0, 200000).trim();
+  }
   async function resumos() {
     let l = [];
     try { l = (await tx('readonly', s => s.getAll())) || []; } catch { return []; }
-    return l.sort((a, b) => b.id - a.id).map(p => {
-      const h = (p.arquivos || []).find(f => /\.html$/i.test(f.nome));
-      return { id: p.id, nome: p.prefixo || 'Conteudo', data: p.data, fixado: !!p.fixado, html: h ? h.nome : '', zip: ((p.arquivos || []).find(f => /\.zip$/i.test(f.nome)) || {}).nome || '', busca: buscaDe(p) };
-    });
+    return Promise.all(l.sort((a, b) => b.id - a.id).map(async p => {
+      const h = (p.arquivos || []).find(f => /\.html$/i.test(f.nome)), nomes = (p.arquivos || []).map(f => f.nome);
+      const tipos = [nomes.some(n => /^Apresentacao_/.test(n)) ? 'apresentação' : '', nomes.some(n => /^(Apostila|Treinamento)_/.test(n)) ? 'apostila' : ''].filter(Boolean);
+      return { id: p.id, nome: p.prefixo || 'Conteudo', data: p.data, fixado: !!p.fixado, html: h ? h.nome : '', zip: ((p.arquivos || []).find(f => /\.zip$/i.test(f.nome)) || {}).nome || '', busca: buscaDe(p), tipos, texto: await textoDe(p) };
+    }));
   }
   async function baixarPacote(id) {
     const p = await tx('readonly', s => s.get(id)); if (!p) return;

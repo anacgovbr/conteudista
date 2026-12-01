@@ -156,6 +156,7 @@
     'frMai': 'opção de busca de Localizar e substituir (vale só naquela busca)',
     'frPal': 'opção de busca de Localizar e substituir (vale só naquela busca)',
     'frRx': 'opção de busca de Localizar e substituir (vale só naquela busca)',
+    'frAc': 'opção de busca de Localizar e substituir (vale só naquela busca)',
     'task': 'caixa de tarefa da prévia (somente leitura)',
     'data-so': '"Só substituir quando for menor" é marcada sozinha conforme girar ou cortar a imagem',
     'data-sel': 'seleção de imagens para editar em lote (vale só naquele momento)',

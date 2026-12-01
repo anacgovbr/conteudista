@@ -603,10 +603,12 @@ def grupo26(amb, ctx, G):
           const r=q=>tb.querySelector(q).getBoundingClientRect().left;
           return {mais:!!tb.querySelector('.mv-bt[data-g=mais]'), extras:[...tb.querySelectorAll('.mv-ext')].map(e=>({nome:e.title||e.textContent.trim(),x:e.getBoundingClientRect().left,vis:e.offsetParent!==null})),
             grupos:['fmt','ins'].map(g=>r('.mv-bt[data-g='+g+']')),modo:r('[data-m]')}; }""")
+        # 1.137: Localizar e substituir (lupa) entra entre os extras, antes de Versões
+        xs = [e['x'] for e in extras['extras']]
         G.chk('26.21', 'Computador: sem gaveta vazia; edição, extras e modos ficam nessa ordem',
-              not extras['mais'] and len(extras['extras']) == 4 and all(e['vis'] for e in extras['extras'])
-              and extras['grupos'][0] < extras['grupos'][1] < extras['extras'][0]['x']
-              < extras['extras'][1]['x'] < extras['extras'][2]['x'] < extras['extras'][3]['x'] < extras['modo'], extras)
+              not extras['mais'] and len(extras['extras']) == 5 and all(e['vis'] for e in extras['extras'])
+              and extras['grupos'][0] < extras['grupos'][1] < xs[0]
+              and all(xs[i] < xs[i + 1] for i in range(len(xs) - 1)) and xs[-1] < extras['modo'], extras)
         alin = pg.evaluate("""() => { const tb = document.querySelector('#pg .mde-tb'), r = tb.getBoundingClientRect(),
             g = [...tb.querySelectorAll(':scope > .mv-grp')].map(e => e.getBoundingClientRect()), ex = [...tb.querySelectorAll('.mv-ext')].map(e => e.getBoundingClientRect());
             return { esq: tb.querySelector('button').getBoundingClientRect().left - r.left, grupoFim: Math.max(...g.map(x => x.right)) - r.left,
