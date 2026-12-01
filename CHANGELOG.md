@@ -1,4 +1,9 @@
 # Novidades do Conteudista
+## 1.139 - 01/12/2026
+- **Barra lateral mais leve:** textos alinhados à esquerda, itens mais compactos e ícones de traço fino (1,5 px), também no topo, no editor e no painel Mais opções.
+- **Narração na barra lateral:** a Narração ganhou seu próprio item, logo abaixo de Apresentação, e fica destacada quando está aberta.
+- **Recentes e Fixados com detalhes:** cada arquivo mostra data e hora, tipo, layout e tamanho.
+- **+ N formatos:** em Gerar arquivos, os formatos extras começam recolhidos e o botão alterna entre mostrar e recolher (antes funcionava ao contrário).
 ## 1.138 - 01/12/2026
 - **Correção da publicação:** a verificação de opções passou a reconhecer as caixas do Localizar e substituir, e os testes do editor foram ajustados à nova barra lateral. Em Gerar arquivos, Detalhes do conteúdo só se divide em duas colunas em telas a partir de 1360 px, para que Layout e Licenciamento fiquem lado a lado.
 ## 1.137 - 01/12/2026

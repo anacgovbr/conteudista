@@ -256,7 +256,7 @@ html.contraste .ger-meta{color:#fff!important}#gerBox .uso{color:#636363;font-si
     return Promise.all(l.sort((a, b) => b.id - a.id).map(async p => {
       const h = (p.arquivos || []).find(f => /\.html$/i.test(f.nome)), nomes = (p.arquivos || []).map(f => f.nome);
       const tipos = [nomes.some(n => /^Apresentacao_/.test(n)) ? 'apresentação' : '', nomes.some(n => /^(Apostila|Treinamento)_/.test(n)) ? 'apostila' : ''].filter(Boolean);
-      return { id: p.id, nome: p.prefixo || 'Conteudo', data: p.data, fixado: !!p.fixado, html: h ? h.nome : '', zip: ((p.arquivos || []).find(f => /\.zip$/i.test(f.nome)) || {}).nome || '', busca: buscaDe(p), tipos, texto: await textoDe(p) };
+      return { id: p.id, nome: p.prefixo || 'Conteudo', data: p.data, fixado: !!p.fixado, html: h ? h.nome : '', zip: ((p.arquivos || []).find(f => /\.zip$/i.test(f.nome)) || {}).nome || '', busca: buscaDe(p), tipos, layout: temaRotulo(p.tema), tamanho: p.tam > 0 ? fmtTam(p.tam) : '', texto: await textoDe(p) };
     }));
   }
   async function baixarPacote(id) {

@@ -158,7 +158,6 @@ html.contraste #dxGerar .dg-opcoes input[type=checkbox]:checked{border-color:#ff
         if (!cb) return;
         if (!visiveis.includes(cb.id)) label.classList.add('dg-extra');
       });
-      btnMais.textContent = '+ ' + fmtListaWrap.querySelectorAll('.dg-extra').length + ' formatos';
       fmtListaWrap.appendChild(btnMais);
     }
     colDir.appendChild(dxFmt);
@@ -179,24 +178,19 @@ html.contraste #dxGerar .dg-opcoes input[type=checkbox]:checked{border-color:#ff
     else dxGerar.appendChild(grade);
 
     dxFmt.setAttribute('open', '');
-    dxDetalhes.addEventListener('toggle', () => {
-      if (!dxDetalhes.open) {
-        fmtListaWrap.querySelectorAll('.dg-extra:not(:has(input:checked))').forEach(el => el.classList.add('dg-oculto'));
-      }
-    });
-    btnMais.addEventListener('click', () => {
-      const extras = fmtListaWrap ? fmtListaWrap.querySelectorAll('.dg-extra') : [];
-      const ocultos = [...extras].filter(el => el.classList.contains('dg-oculto'));
-      extras.forEach(el => el.classList.remove('dg-oculto'));
-      const aberto = ocultos.length === 0;
-      btnMais.setAttribute('aria-expanded', String(!aberto));
-      btnMais.textContent = aberto ? 'Menos formatos' : '+ ' + extras.length + ' formatos';
-      if (!aberto) extras.forEach(el => el.classList.add('dg-oculto'));
-    });
-    if (fmtListaWrap) {
-      const nExtra = fmtListaWrap.querySelectorAll('.dg-extra').length;
-      if (nExtra === 0) btnMais.hidden = true;
-    }
+    // Os formatos extras ficam recolhidos; os já marcados continuam à vista.
+    let expandido = false;
+    const extrasDe = () => fmtListaWrap ? [...fmtListaWrap.querySelectorAll('.dg-extra')] : [];
+    const atualizarMais = () => {
+      const extras = extrasDe();
+      extras.forEach(el => el.classList.toggle('dg-oculto', !expandido && !el.querySelector('input:checked')));
+      const ocultos = extras.filter(el => el.classList.contains('dg-oculto')).length;
+      btnMais.setAttribute('aria-expanded', String(expandido));
+      btnMais.textContent = expandido ? 'Menos formatos' : '+ ' + ocultos + ' formatos';
+      btnMais.hidden = extras.length === 0 || (!expandido && ocultos === 0);
+    };
+    btnMais.addEventListener('click', () => { expandido = !expandido; atualizarMais(); });
+    atualizarMais();
 
     resumo();
     ['input', 'change'].forEach(ev => {

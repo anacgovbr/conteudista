@@ -121,6 +121,7 @@
   const bInicio = sb('cdSInicio', 'Início', I.inicio, () => ir('inicio'), 'side-inicio');
   const bCriar = sb('cdSCriar', 'Criar', I.criar, () => { ir('inicio'); setTimeout(() => { const c = document.querySelector('#boasVindas .bv-card button'); if (c) c.focus(); }, 60); }, 'side-criar');
   const bApres = sb('cdSApresentacao', 'Apresentação', I.apres, () => ir('apresentacao'), 'side-apresentacao');
+  const bNarr = sb('cdSNarracao', 'Narração', I.narr, () => ir('narracao'), 'side-narracao');
   const bApost = sb('cdSApostila', 'Apostila', I.apost, () => ir('apostila'), 'side-apostila');
   const bGerar = sb('cdSGerar', 'Gerar arquivos', I.gerar, () => ir('gerar'), 'side-gerar');
   const bPreview = sb('cdSExibir', 'Exibir', I.preview, () => ir('preview'), 'side-exibir');
@@ -132,7 +133,7 @@
   const listas = mk('div', 'cd-listas'); listas.append(secRes, secFix, secRec);
   const gap = mk('hr', 'cd-sep');
   const topo = mk('div', 'cd-sgrp'); topo.append(buscaBox, buscaBt, bInicio, bCriar);
-  const ferr = mk('div', 'cd-sgrp'); ferr.append(bApres, bApost);
+  const ferr = mk('div', 'cd-sgrp'); ferr.append(bApres, bNarr, bApost);
   const ferr2 = mk('div', 'cd-sgrp'); ferr2.append(bGerar, bPreview);
   side.append(tog, topo, mk('hr', 'cd-sep'), ferr, gap, ferr2, mk('hr', 'cd-sep'), listas);
   document.body.appendChild(side);
@@ -207,14 +208,13 @@
     return s;
   };
   const linhaPkg = (r, q) => {
-    const li = mk('li', 'cd-pi' + (q ? ' cd-ri' : ''));
-    const nome = mk('button', 'cd-pk' + (q ? ' cd-rk' : '')); nome.type = 'button';
+    const li = mk('li', 'cd-pi cd-ri');
+    const nome = mk('button', 'cd-pk cd-rk'); nome.type = 'button';
     const quando = new Date(r.data).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-    nome.title = r.nome + ' (' + quando + '): exibir';
-    if (q) {
-      const sn = trecho(r, q);
-      nome.innerHTML = '<span class="cd-rn">' + realcar(r.nome, q) + '</span><span class="cd-rm">' + esc(quando + ((r.tipos || []).length ? ' · ' + r.tipos.join(' e ') : '')) + '</span>' + (sn ? '<span class="cd-rt">' + sn + '</span>' : '');
-    } else nome.textContent = r.nome;
+    const meta = [quando, (r.tipos || []).join(' e '), r.layout, r.tamanho].filter(Boolean).join(' · ');
+    nome.title = r.nome + ' (' + meta + '): exibir';
+    const sn = q ? trecho(r, q) : '';
+    nome.innerHTML = '<span class="cd-rn">' + (q ? realcar(r.nome, q) : esc(r.nome)) + '</span><span class="cd-rm">' + esc(meta) + '</span>' + (sn ? '<span class="cd-rt">' + sn + '</span>' : '');
     nome.addEventListener('click', () => { if (window.Gerados && r.html) Gerados.exibir(r.id, r.html); else if (window.Gerados) Gerados.baixar(r.id); });
     const baixar = mk('button', 'cd-pa', ico(I.baixar)); baixar.type = 'button'; baixar.title = 'Baixar ' + r.nome; baixar.setAttribute('aria-label', 'Baixar ' + r.nome);
     baixar.addEventListener('click', () => window.Gerados && Gerados.baixar(r.id));
@@ -339,8 +339,7 @@
     sel.setAttribute('aria-label', 'Ferramenta: ' + tit + (sub ? ', ' + sub : '') + '. Abrir seletor');
     const marcado = v === 'inicio' ? 'inicio' : v === 'narracao' ? 'narracao' : v === 'preview' ? 'preview' : root.dataset.tipo;
     menu.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.alvo === marcado)));
-    const ed = v === 'editar' || v === 'narracao';
-    [[bInicio, v === 'inicio'], [bApost, ed && root.dataset.tipo === 'apostila'], [bApres, ed && root.dataset.tipo !== 'apostila'], [bPreview, v === 'preview'], [bGerar, v === 'gerar']].forEach(([b, on]) => { if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+    [[bInicio, v === 'inicio'], [bApost, v === 'editar' && root.dataset.tipo === 'apostila'], [bApres, v === 'editar' && root.dataset.tipo !== 'apostila'], [bNarr, v === 'narracao'], [bPreview, v === 'preview'], [bGerar, v === 'gerar']].forEach(([b, on]) => { if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
     posicionarAcoes();
     agendarReg();
   }
